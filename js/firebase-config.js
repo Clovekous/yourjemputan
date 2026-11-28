@@ -11,10 +11,10 @@
    ========================================================================== */
 window.SK = window.SK || {};
 window.SK.FIREBASE_CONFIG = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyA7n-dogM_uexg2H1urtWLoQoPYhr24X_U',
+  authDomain: 'yourjemputan.firebaseapp.com',
+  projectId: 'yourjemputan',
+  storageBucket: 'yourjemputan.firebasestorage.app',
+  messagingSenderId: '509067232986',
+  appId: '1:509067232986:web:d4e5e75504280c4348c7e3',
 };
