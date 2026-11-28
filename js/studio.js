@@ -681,6 +681,20 @@
       case 'details':
         return [
           {
+            title: 'Package',
+            desc: 'Your package decides which features are included. You pay when you publish; you can change it until then.',
+            fields: [
+              {
+                type: 'seg', path: 'plan', label: 'Package', rerender: true,
+                options: SK.Plans.PLANS.map((pl) => ({ value: pl.id, label: `${pl.name} · ${SK.Plans.price(pl.id)}` })),
+                hint: (pp) => {
+                  const pl = SK.Plans.get(pp.plan);
+                  return pl ? pl.blurb : 'Choose a package before publishing.';
+                },
+              },
+            ],
+          },
+          {
             title: 'Invitation',
             fields: [
               { type: 'text', path: 'name', label: 'Invitation name', max: 80, validate: 'required', hint: 'For your dashboard only — guests don’t see it.' },
@@ -1967,6 +1981,7 @@
     await saveNow();
     const p = S.project;
     const issues = Model.publishIssues(p);
+    if (!SK.Plans.get(p.plan)) issues.unshift({ section: 'details', message: 'Choose your package (Bronze, Silver or Gold) in Wedding details.' });
     if (issues.length) {
       await UI.modal({
         title: 'A few details are needed',
