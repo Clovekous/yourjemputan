@@ -1,0 +1,113 @@
+rules_version = '2';
+
+// YourJemputan — Firestore security rules.
+// Deploy:  firebase deploy --only firestore:rules
+//
+// Guarantees:
+//  - Customers can only read/write their own invitations.
+//  - Only admins (documents in /admins, created by hand in the console) can
+//    activate an invitation, set or change its end date, or deactivate it.
+//  - Guests can read a published invitation only while it is active and
+//    before its end date, and can only add well-formed RSVPs / wishes.
+//  - Usernames are unique and cannot be changed once chosen.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function owns(data) { return signedIn() && data.ownerId == request.auth.uid; }
+    function unchanged(keys) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
+    }
+    function pub(id) { return get(/databases/$(database)/documents/published/$(id)).data; }
+    function live(data) {
+      return data.active == true && (data.expiresAt == null || data.expiresAt > request.time);
+    }
+    function shortText(v, max) { return v is string && v.size() <= max; }
+
+    // ---- Admin accounts: read your own entry only; managed in the console.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // ---- Customer profiles (username is set once, through /usernames).
+    match /users/{uid} {
+      function usernameOk() {
+        let before = resource == null ? null : resource.data.get('username', null);
+        let after = request.resource.data.get('username', null);
+        return after == before
+          || (before == null && after is string
+              && getAfter(/databases/$(database)/documents/usernames/$(after)).data.uid == request.auth.uid);
+      }
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid && usernameOk();
+      allow delete: if false;
+    }
+
+    // ---- Unique usernames: one document per username, claimed atomically.
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && name.matches('^[a-z0-9][a-z0-9._]{1,18}[a-z0-9]$')
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == name;
+      allow update, delete: if false;
+    }
+
+    // ---- Invitation drafts (private to the owner and admins).
+    match /invitations/{id} {
+      allow read: if owns(resource.data) || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'draft'
+        && !('activation' in request.resource.data);
+      allow update: if isAdmin()
+        || (owns(resource.data)
+            && unchanged(['ownerId', 'activation', 'createdAt'])
+            && (request.resource.data.status == resource.data.status
+                || request.resource.data.status in ['draft', 'pending']));
+      allow delete: if owns(resource.data) || isAdmin();
+    }
+
+    // ---- Published snapshots (what guests see).
+    match /published/{id} {
+      allow read: if live(resource.data) || owns(resource.data) || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.active == false
+        && request.resource.data.expiresAt == null
+        && get(/databases/$(database)/documents/invitations/$(id)).data.ownerId == request.auth.uid;
+      allow update: if isAdmin()
+        || (owns(resource.data) && unchanged(['ownerId', 'active', 'expiresAt', 'activatedAt', 'activatedBy']));
+      allow delete: if owns(resource.data) || isAdmin();
+
+      match /rsvps/{rid} {
+        allow create: if live(pub(id))
+          && request.resource.data.keys().hasOnly(['name', 'attending', 'guests', 'phone', 'message', 'createdAt'])
+          && shortText(request.resource.data.name, 80) && request.resource.data.name.size() > 0
+          && request.resource.data.attending is bool
+          && request.resource.data.guests is int && request.resource.data.guests >= 0 && request.resource.data.guests <= 20
+          && shortText(request.resource.data.phone, 20)
+          && shortText(request.resource.data.message, 500);
+        allow read, delete: if owns(pub(id)) || isAdmin();
+        allow update: if false;
+      }
+
+      match /wishes/{wid} {
+        allow create: if live(pub(id))
+          && request.resource.data.keys().hasOnly(['name', 'message', 'status', 'createdAt'])
+          && request.resource.data.status == 'pending'
+          && shortText(request.resource.data.name, 60) && request.resource.data.name.size() > 0
+          && shortText(request.resource.data.message, 400) && request.resource.data.message.size() > 1;
+        allow read: if (resource.data.status == 'approved' && live(pub(id))) || owns(pub(id)) || isAdmin();
+        allow update: if (owns(pub(id)) || isAdmin())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['approved', 'hidden', 'pending'];
+        allow delete: if owns(pub(id)) || isAdmin();
+      }
+    }
+  }
+}

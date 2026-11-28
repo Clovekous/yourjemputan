@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// YourJemputan — Cloud Storage security rules.
+// Deploy:  firebase deploy --only storage
+//
+// Customers upload photos/audio into their own folder only. Files are
+// publicly readable (by their unguessable URL) because published
+// invitations must show them to guests who are not signed in.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{uid}/assets/{file} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.size < 15 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('audio/.*'));
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

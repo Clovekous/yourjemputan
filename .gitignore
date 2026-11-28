@@ -1,0 +1,16 @@
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Firebase CLI local state (never commit service-account keys)
+.firebase/
+*-debug.log
+firebase-debug.log
+firestore-debug.log
+serviceAccount*.json
+*.serviceaccount.json
+
+# Local env files
+.env
+.env.*

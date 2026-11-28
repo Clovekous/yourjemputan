@@ -1,0 +1,339 @@
+/* ==========================================================================
+   YourJemputan — data repository.
+
+   One async interface, two backends:
+   - Cloud (Firebase): Firestore + Storage, per Google account.
+   - Local (demo):    browser localStorage/IndexedDB when Firebase isn't set up.
+
+   Firestore layout (see firestore.rules):
+     invitations/{id}  owner's draft + status + activation (admin-only fields)
+     published/{id}    public snapshot; readable only while active & not expired
+       rsvps/{rid}     guest replies (create: anyone while live; read: owner/admin)
+       wishes/{wid}    guest wishes (public read only when status == 'approved')
+     admins/{uid}      admin accounts (created by hand in the console)
+
+   Status: draft → pending (owner published, awaiting admin) → active (admin
+   activated with an end date) → expired (end date passed, computed).
+   ========================================================================== */
+(function () {
+  'use strict';
+  const SK = (window.SK = window.SK || {});
+  const { Storage, Assets, Model, util } = SK;
+
+  const plain = (o) => JSON.parse(JSON.stringify(o));
+  const ms = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : typeof t === 'number' ? t : null);
+
+  /** Derive the status customers and admins see. */
+  function effectiveStatus(status, activation) {
+    if (status === 'active' && activation && activation.expiresAt && ms(activation.expiresAt) < Date.now()) return 'expired';
+    return status || 'draft';
+  }
+
+  /* ---------------------------------------------------------------- Local */
+  const Local = {
+    mode: 'local',
+    async list() {
+      return Storage.listProjects().map((s) => Object.assign({ status: s.status || 'draft' }, s));
+    },
+    async get(id) {
+      return Storage.getProject(id);
+    },
+    async create(p) {
+      return Storage.saveProject(p);
+    },
+    async save(p) {
+      return Storage.saveProject(p);
+    },
+    async remove(id) {
+      Storage.deleteProject(id);
+      Assets.gc(Storage.allAssetIds());
+    },
+    async duplicate(id) {
+      return Storage.duplicateProject(id);
+    },
+    async publish(p) {
+      const snap = plain(p);
+      delete snap.published;
+      snap.status = 'active';
+      p.published = { at: Date.now(), data: snap };
+      p.publishedAt = p.published.at;
+      p.status = 'active';
+      p.activation = { active: true, expiresAt: null };
+      const res = Storage.saveProject(p);
+      return { ok: res.ok, status: 'active', quota: res.quota };
+    },
+    async unpublish(p) {
+      p.published = null;
+      p.publishedAt = null;
+      p.status = 'draft';
+      p.activation = null;
+      return Storage.saveProject(p);
+    },
+    getLastId: () => Storage.getLastProjectId(),
+    setLastId: (id) => Storage.setLastProjectId(id),
+    async getPublished(id) {
+      const p = Storage.getProject(id);
+      if (!p || !p.published) return { missing: true };
+      return { data: Model.migrate(p.published.data), active: true, expiresAt: null };
+    },
+    async getDraft(id) {
+      return Storage.getProject(id);
+    },
+    async addEntry(kind, inviteId, entry) {
+      return Storage.addEntry(kind === 'rsvp' ? 'rsvp' : 'wishes', inviteId, entry);
+    },
+    async approvedWishes(inviteId) {
+      return Storage.listEntries('wishes', inviteId).filter((w) => w.status === 'approved');
+    },
+  };
+
+  /* ---------------------------------------------------------------- Cloud */
+  const fsv = () => firebase.firestore.FieldValue;
+  const db = () => SK.Auth.db;
+  const uid = () => SK.Auth.user && SK.Auth.user.uid;
+  const invCol = () => db().collection('invitations');
+  const pubCol = () => db().collection('published');
+
+  function draftOf(p) {
+    const d = plain(p);
+    ['published', 'status', 'activation', 'publishedAt'].forEach((k) => delete d[k]);
+    d.assetUrls = Assets.urlsFor(Model.collectAssetIds(p));
+    return d;
+  }
+  function fromDoc(doc) {
+    const x = doc.data();
+    const p = Model.migrate(x.draft || {});
+    p.id = doc.id;
+    p.status = x.status || 'draft';
+    p.activation = x.activation ? { active: !!x.activation.active, expiresAt: ms(x.activation.expiresAt), activatedAt: ms(x.activation.activatedAt) } : null;
+    p.publishedAt = ms(x.publishedAt);
+    p.published = p.publishedAt ? { at: p.publishedAt } : null;
+    p.updatedAt = ms(x.updatedAt) || p.updatedAt;
+    Assets.register(p.assetUrls);
+    return p;
+  }
+  function summaryOf(doc) {
+    const x = doc.data();
+    const activation = x.activation ? { active: !!x.activation.active, expiresAt: ms(x.activation.expiresAt) } : null;
+    return {
+      id: doc.id,
+      code: x.code || '',
+      name: x.name,
+      templateId: x.templateId,
+      plan: x.plan || null,
+      status: effectiveStatus(x.status, activation),
+      activation,
+      updatedAt: ms(x.updatedAt) || Date.now(),
+      publishedAt: ms(x.publishedAt),
+    };
+  }
+
+  const Cloud = {
+    mode: 'cloud',
+    async list() {
+      const q = await invCol().where('ownerId', '==', uid()).get();
+      return q.docs.map(summaryOf).sort((a, b) => b.updatedAt - a.updatedAt);
+    },
+    async get(id) {
+      try {
+        const d = await invCol().doc(id).get();
+        return d.exists ? fromDoc(d) : null;
+      } catch (e) {
+        return null;
+      }
+    },
+    async create(p) {
+      const u = SK.Auth.user;
+      await invCol()
+        .doc(p.id)
+        .set({
+          ownerId: u.uid,
+          ownerEmail: u.email || '',
+          ownerName: u.displayName || '',
+          ownerUsername: SK.Auth.username || '',
+          code: p.code || '',
+          name: p.name || '',
+          templateId: p.templateId,
+          plan: p.plan || null,
+          status: 'draft',
+          createdAt: fsv().serverTimestamp(),
+          updatedAt: fsv().serverTimestamp(),
+          draft: draftOf(p),
+        });
+      p.status = 'draft';
+      return { ok: true };
+    },
+    async save(p) {
+      try {
+        await invCol()
+          .doc(p.id)
+          .update({ name: p.name || '', code: p.code || '', templateId: p.templateId, plan: p.plan || null, updatedAt: fsv().serverTimestamp(), draft: draftOf(p) });
+        return { ok: true };
+      } catch (e) {
+        if (e && e.code === 'not-found') return Cloud.create(p);
+        return { ok: false, error: e };
+      }
+    },
+    async remove(id) {
+      try {
+        await pubCol().doc(id).delete();
+      } catch (e) {
+        /* may not exist */
+      }
+      await invCol().doc(id).delete();
+    },
+    async duplicate(id) {
+      const src = await Cloud.get(id);
+      if (!src) return null;
+      const copy = plain(src);
+      copy.id = util.uid('inv');
+      copy.name = (src.name || 'Invitation') + ' (copy)';
+      copy.slug = (src.slug || 'jemputan') + '-' + copy.id.slice(-4);
+      copy.published = null;
+      copy.publishedAt = null;
+      copy.activation = null;
+      copy.createdAt = copy.updatedAt = Date.now();
+      await Cloud.create(copy);
+      return copy;
+    },
+    /** Owner submits the current design. Admin activation makes it public. */
+    async publish(p) {
+      const snap = draftOf(p);
+      const ref = pubCol().doc(p.id);
+      let exists = false;
+      try {
+        exists = (await ref.get()).exists;
+      } catch (e) {
+        exists = false; // a missing doc reads as permission-denied under the rules
+      }
+      if (exists) await ref.update({ data: snap, updatedAt: fsv().serverTimestamp() });
+      else await ref.set({ ownerId: uid(), data: snap, active: false, expiresAt: null, updatedAt: fsv().serverTimestamp() });
+      const nextStatus = p.status === 'active' ? 'active' : 'pending';
+      await invCol().doc(p.id).update({ status: nextStatus, publishedAt: fsv().serverTimestamp(), updatedAt: fsv().serverTimestamp(), draft: snap });
+      p.status = nextStatus;
+      p.publishedAt = Date.now();
+      p.published = { at: p.publishedAt };
+      return { ok: true, status: nextStatus };
+    },
+    async unpublish(p) {
+      await pubCol().doc(p.id).delete().catch(() => {});
+      await invCol().doc(p.id).update({ status: 'draft', publishedAt: null, updatedAt: fsv().serverTimestamp() });
+      p.status = 'draft';
+      p.published = null;
+      p.publishedAt = null;
+      return { ok: true };
+    },
+    getLastId: () => {
+      try {
+        return localStorage.getItem('yj:last:' + uid());
+      } catch (e) {
+        return null;
+      }
+    },
+    setLastId: (id) => {
+      try {
+        localStorage.setItem('yj:last:' + uid(), id);
+      } catch (e) {
+        /* ignore */
+      }
+    },
+    async getPublished(id) {
+      try {
+        const d = await pubCol().doc(id).get();
+        if (!d.exists) return { missing: true };
+        const x = d.data();
+        const data = Model.migrate(x.data || {});
+        data.id = id;
+        Assets.register(data.assetUrls);
+        return { data, active: !!x.active, expiresAt: ms(x.expiresAt) };
+      } catch (e) {
+        return { denied: true, error: e };
+      }
+    },
+    async getDraft(id) {
+      return Cloud.get(id);
+    },
+    async addEntry(kind, inviteId, entry) {
+      const col = pubCol().doc(inviteId).collection(kind === 'rsvp' ? 'rsvps' : 'wishes');
+      const rec = Object.assign({}, entry, { createdAt: fsv().serverTimestamp() });
+      if (kind !== 'rsvp') rec.status = 'pending';
+      try {
+        const ref = await col.add(rec);
+        return { id: ref.id };
+      } catch (e) {
+        return null;
+      }
+    },
+    async approvedWishes(inviteId) {
+      try {
+        const q = await pubCol().doc(inviteId).collection('wishes').where('status', '==', 'approved').limit(100).get();
+        return q.docs.map((d) => d.data()).sort((a, b) => (ms(b.createdAt) || 0) - (ms(a.createdAt) || 0));
+      } catch (e) {
+        return [];
+      }
+    },
+
+    /* ----- Admin (enforced by firestore.rules, not by this code) ----- */
+    async adminList() {
+      const q = await invCol().get();
+      return q.docs.map((doc) => {
+        const x = doc.data();
+        const s = summaryOf(doc);
+        const c = (x.draft && x.draft.content) || {};
+        return Object.assign(s, {
+          ownerEmail: x.ownerEmail || '',
+          ownerName: x.ownerName || '',
+          weddingDate: (c.details && c.details.date) || '',
+          couple: c.couple ? `${c.couple.brideNick || ''} & ${c.couple.groomNick || ''}` : '',
+          rawStatus: x.status || 'draft',
+          code: x.code || (x.draft && x.draft.code) || '',
+          ownerId: x.ownerId,
+          ownerUsername: x.ownerUsername || '',
+        });
+      });
+    },
+    async adminActivate(id, expiresDate) {
+      const exp = firebase.firestore.Timestamp.fromDate(expiresDate);
+      const pub = await pubCol().doc(id).get();
+      if (!pub.exists) throw new Error('The customer has not published this invitation yet.');
+      const batch = db().batch();
+      batch.update(pubCol().doc(id), { active: true, expiresAt: exp, activatedAt: fsv().serverTimestamp(), activatedBy: uid() });
+      batch.update(invCol().doc(id), {
+        status: 'active',
+        activation: { active: true, expiresAt: exp, activatedAt: fsv().serverTimestamp(), activatedBy: uid() },
+      });
+      await batch.commit();
+    },
+    async adminSetExpiry(id, expiresDate) {
+      const exp = firebase.firestore.Timestamp.fromDate(expiresDate);
+      const batch = db().batch();
+      batch.update(pubCol().doc(id), { expiresAt: exp });
+      batch.update(invCol().doc(id), { 'activation.expiresAt': exp });
+      await batch.commit();
+    },
+    async adminDeactivate(id) {
+      const batch = db().batch();
+      batch.update(pubCol().doc(id), { active: false });
+      batch.update(invCol().doc(id), { status: 'pending', 'activation.active': false });
+      await batch.commit();
+    },
+  };
+
+  SK.Repo = {
+    get backend() {
+      return SK.Auth && SK.Auth.enabled ? Cloud : Local;
+    },
+    effectiveStatus,
+  };
+  [
+    'list', 'get', 'create', 'save', 'remove', 'duplicate', 'publish', 'unpublish', 'getLastId', 'setLastId',
+    'getPublished', 'getDraft', 'addEntry', 'approvedWishes', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate',
+  ].forEach((k) => {
+    SK.Repo[k] = (...args) => {
+      const b = SK.Repo.backend;
+      if (!b[k]) return Promise.reject(new Error('Not available in local demo mode.'));
+      return b[k](...args);
+    };
+  });
+  Object.defineProperty(SK.Repo, 'mode', { get: () => SK.Repo.backend.mode });
+})();
