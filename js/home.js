@@ -210,11 +210,15 @@
 
   /* ---------- Sign-in (Google) before choosing a package ---------- */
   const Auth = SK.Auth;
+  /** Signed out: only "Sign in". Signed in: "My invitations" + "Create invitation". */
   function renderAccountBtn() {
     const b = $('#nav-account');
+    const create = $('#nav-create');
     if (!b) return;
-    if (!Auth || !Auth.enabled) b.textContent = 'Open studio';
-    else b.textContent = Auth.user ? 'My invitations' : 'Sign in';
+    const signedIn = !Auth || !Auth.enabled || !!Auth.user;
+    b.textContent = !Auth || !Auth.enabled ? 'Open studio' : Auth.user ? 'My invitations' : 'Sign in';
+    b.className = 'h-btn ' + (signedIn ? 'h-btn--ghost nav__studio' : 'h-btn--dark');
+    if (create) create.hidden = !signedIn;
   }
   async function ensureSignedIn() {
     if (!Auth || !Auth.enabled) return true;
