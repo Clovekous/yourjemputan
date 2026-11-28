@@ -22,7 +22,7 @@
    * Set the admin number in international format, digits only (e.g. 6737123456).
    */
   const PAYMENT = {
-    adminWhatsApp: '',
+    adminWhatsApp: '6738828552',
     businessName: 'YourJemputan',
   };
 
