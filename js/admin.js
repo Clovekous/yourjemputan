@@ -78,8 +78,61 @@
   });
 
   /* ---------- Data ---------- */
+  function renderWa() {
+    const el = $('#adm-wa');
+    if (!el) return;
+    const n = Plans.PAYMENT.adminWhatsApp;
+    el.innerHTML = n
+      ? `<i data-lucide="message-circle" aria-hidden="true"></i>Payment WhatsApp: <strong>+${esc(n)}</strong>`
+      : `<i data-lucide="triangle-alert" aria-hidden="true"></i>No payment WhatsApp number set — customers can’t message you yet. <button type="button" class="adm-link" id="adm-wa-set">Set it now</button>`;
+    icons();
+    const set = $('#adm-wa-set');
+    if (set) set.addEventListener('click', openSettings);
+  }
+  async function openSettings() {
+    const cur = Plans.PAYMENT;
+    const body =
+      `<div class="fld"><label for="set-wa">Payment WhatsApp number</label><input class="sk-input" id="set-wa" type="tel" inputmode="tel" placeholder="+673 712 3456" value="${cur.adminWhatsApp ? '+' + esc(cur.adminWhatsApp) : ''}">` +
+      `<p class="fld__hint">Customers tap “Send to admin on WhatsApp” and their design ID goes to this number. Include the country code (Brunei +673, Malaysia +60).</p></div>` +
+      `<div class="fld" style="margin-top:12px"><label for="set-name">Business name in the message</label><input class="sk-input" id="set-name" maxlength="60" value="${esc(cur.businessName || 'YourJemputan')}"></div>` +
+      `<p class="adm-err" id="set-err" role="alert"></p>`;
+    let data = null;
+    const v = await UI.modal({
+      title: 'Site settings',
+      body,
+      actions: [
+        { label: 'Cancel', value: null },
+        {
+          label: 'Save settings',
+          value: 'ok',
+          variant: 'sk-btn--gold',
+          onClick: (wrap) => {
+            const digits = $('#set-wa', wrap).value.replace(/[^\d]/g, '');
+            if (digits.length < 7 || digits.length > 15) {
+              $('#set-err', wrap).textContent = 'Enter a full number with country code, e.g. +673 712 3456.';
+              return false;
+            }
+            data = { adminWhatsApp: digits, businessName: $('#set-name', wrap).value.trim() || 'YourJemputan' };
+            return true;
+          },
+        },
+      ],
+    });
+    if (v !== 'ok' || !data) return;
+    try {
+      await Repo.adminSaveSettings(data);
+      Plans.applySettings(data);
+      renderWa();
+      UI.toast('Settings saved. Customers now message +' + data.adminWhatsApp + '.');
+    } catch (e) {
+      UI.toast('Could not save settings. ' + Auth.message(e) + ' (Did you publish the updated Firestore rules?)', { type: 'error', duration: 8000 });
+    }
+  }
+
   async function load() {
     S.loading = true;
+    Plans.applySettings(await Repo.getSettings());
+    renderWa();
     $('#adm-rows').innerHTML = `<div class="adm-empty"><div class="sk-boot__ring"></div></div>`;
     try {
       const [rows, users] = await Promise.all([Repo.adminList(), Auth.db.collection('users').get()]);
@@ -109,7 +162,9 @@
   function renderShell() {
     main.innerHTML =
       `<div class="adm-head"><div><h1>Invitations</h1><p>Find a design by its ID from the customer’s WhatsApp message, confirm payment, then activate it with an end date.</p></div>` +
-      `<button type="button" class="sk-btn" id="adm-reload"><i data-lucide="refresh-cw" aria-hidden="true"></i>Refresh</button></div>` +
+      `<div class="adm-head__btns"><button type="button" class="sk-btn" id="adm-settings"><i data-lucide="settings" aria-hidden="true"></i>Settings</button>` +
+      `<button type="button" class="sk-btn" id="adm-reload"><i data-lucide="refresh-cw" aria-hidden="true"></i>Refresh</button></div></div>` +
+      `<p class="adm-wa" id="adm-wa"></p>` +
       `<div class="adm-stats" id="adm-stats"></div>` +
       `<div class="adm-bar">` +
       `<label class="adm-search"><i data-lucide="search" aria-hidden="true"></i><input type="search" class="sk-input" id="adm-q" placeholder="Design ID (YJ-…), @username, email or couple" aria-label="Search invitations"></label>` +
@@ -119,6 +174,7 @@
       `<div class="adm-table" id="adm-rows" role="table" aria-label="Invitations"></div>`;
     icons();
     $('#adm-reload').addEventListener('click', load);
+    $('#adm-settings').addEventListener('click', openSettings);
     $('#adm-q').addEventListener('input', (e) => {
       S.q = e.target.value.trim().toLowerCase();
       if (S.q && S.filter !== 'all' && /^yj-|^@/.test(S.q)) S.filter = 'all';

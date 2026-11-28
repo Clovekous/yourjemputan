@@ -1927,9 +1927,11 @@
   async function newInvitation() {
     let chosen = S.project ? S.project.templateId : 'luxury-gold';
     let lang = 'ms';
+    let planChoice = (S.project && SK.Plans.get(S.project.plan) && S.project.plan) || 'gold';
     const body =
       `<p class="sk-modal__text" style="margin-bottom:14px">Pick a starting design. It comes with sample wording you can edit, and you can switch templates at any time.</p>` +
       `<div class="tpl-grid tpl-grid--lg">${Templates.list.map((t) => templateCard(t, t.id === chosen, 'pick-template', true)).join('')}</div>` +
+      `<div class="fld" style="margin-top:16px"><span class="fld__label">Package</span>${packageCardsHTML(planChoice)}</div>` +
       `<div class="fld" style="margin-top:16px"><span class="fld__label" id="nl-l">Language</span><div class="sk-seg" role="radiogroup" aria-labelledby="nl-l">` +
       `<label><input type="radio" name="nl" value="ms" checked>Bahasa Melayu</label><label><input type="radio" name="nl" value="en">English</label></div></div>`;
     const v = await UI.modal({
@@ -1940,6 +1942,12 @@
       onOpen: (wrap) => {
         mountThumbs(wrap);
         wrap.addEventListener('click', (e) => {
+          const pk = e.target.closest('[data-pk]');
+          if (pk) {
+            planChoice = pk.dataset.pk;
+            $$('[data-pk]', wrap).forEach((c) => c.setAttribute('aria-checked', String(c === pk)));
+            return;
+          }
           const b = e.target.closest('[data-action="pick-template"]');
           if (!b) return;
           chosen = b.dataset.arg;
@@ -1953,7 +1961,7 @@
     if (v !== 'create') return;
     await saveNow();
     const p = Model.newProject(chosen, lang);
-    p.plan = (S.project && S.project.plan) || null;
+    p.plan = planChoice;
     let res;
     try {
       res = await Repo.create(p);
@@ -2154,6 +2162,56 @@
     });
   }
 
+  /** Package cards (shared by the start-up gate and the new-invitation dialog). */
+  function packageCardsHTML(selected) {
+    return (
+      `<div class="pk-grid" role="radiogroup" aria-label="Package">` +
+      SK.Plans.PLANS.map((pl) => {
+        const feats = SK.Plans.FEATURES.filter((f) => pl.features.includes(f.id) && !f.soon).slice(-4);
+        return (
+          `<button type="button" class="pk${pl.popular ? ' pk--pop' : ''}" role="radio" aria-checked="${pl.id === selected}" data-pk="${pl.id}">` +
+          (pl.popular ? '<span class="pk__tag">Most popular</span>' : '') +
+          `<span class="pk__name">${esc(pl.name)}</span><span class="pk__price">${esc(SK.Plans.price(pl.id))}<small> per card</small></span>` +
+          `<span class="pk__blurb">${esc(pl.blurb)}</span>` +
+          `<span class="pk__feats">${pl.features.length} features incl. ${feats.map((f) => esc(f.label)).join(', ')}</span>` +
+          `</button>`
+        );
+      }).join('') +
+      `</div>`
+    );
+  }
+
+  /** Customers choose a package before they can design. */
+  function packageGate() {
+    return new Promise((resolve) => {
+      const boot = $('#boot');
+      let chosen = 'gold';
+      boot.innerHTML =
+        `<div class="sk-gate"><div class="sk-gate__card sk-gate__card--wide" role="dialog" aria-labelledby="pk-t">` +
+        `<h1 id="pk-t">Choose your package</h1>` +
+        `<p>Pick the package that fits your majlis. You can upgrade any time before you publish, and you only pay when you’re ready to go live.</p>` +
+        packageCardsHTML(chosen) +
+        `<button type="button" class="sk-btn sk-btn--primary sk-btn--block" id="pk-go">Continue with Gold</button>` +
+        `<a class="sk-gate__back" href="index.html#packages">Compare packages in detail</a></div></div>`;
+      const go = $('#pk-go');
+      boot.addEventListener('click', function onPick(e) {
+        const card = e.target.closest('[data-pk]');
+        if (card) {
+          chosen = card.dataset.pk;
+          $$('[data-pk]', boot).forEach((c) => c.setAttribute('aria-checked', String(c === card)));
+          go.textContent = 'Continue with ' + SK.Plans.get(chosen).name;
+          return;
+        }
+        if (e.target.closest('#pk-go')) {
+          boot.removeEventListener('click', onPick);
+          boot.innerHTML = '<div class="sk-boot__inner"><div class="sk-boot__ring"></div><span>Opening your studio…</span></div>';
+          resolve(chosen);
+        }
+      });
+      go.focus();
+    });
+  }
+
   /** First sign-in: choose a unique username (admins identify customers by it). */
   function usernameGate() {
     return new Promise((resolve) => {
@@ -2323,6 +2381,15 @@
     el.publish.addEventListener('click', publish);
     $('#btn-projects').addEventListener('click', openProjects);
     $('#btn-help').addEventListener('click', showShortcuts);
+    const home = $('#tb-home');
+    if (home)
+      home.addEventListener('click', async (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        if (S.saveState === 'dirty' || S.saveState === 'saving') await saveNow();
+        Music.stop();
+        location.href = home.href;
+      });
     const acct = $('#btn-account');
     if (acct) acct.addEventListener('click', openAccount);
 
@@ -2514,6 +2581,12 @@
     if (!p) {
       p = Model.newProject('luxury-gold', 'ms');
       await Repo.create(p).catch(() => null);
+    }
+
+    if (Repo.mode === 'cloud') SK.Plans.applySettings(await Repo.getSettings());
+    if (!SK.Plans.get(p.plan)) {
+      p.plan = await packageGate();
+      await Repo.save(p).catch(() => null);
     }
 
     bind();

@@ -121,5 +121,13 @@
     return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
   }
 
-  SK.Plans = { CURRENCIES, DEFAULT_CURRENCY, FEATURES, PLANS, PAYMENT, get, has, price, applyToProject, paymentLink };
+  /** Apply site settings saved by an admin (Firestore settings/site). */
+  function applySettings(s) {
+    if (!s) return;
+    const num = String(s.adminWhatsApp || '').replace(/[^\d]/g, '');
+    if (num) PAYMENT.adminWhatsApp = num;
+    if (s.businessName) PAYMENT.businessName = String(s.businessName).slice(0, 60);
+  }
+
+  SK.Plans = { CURRENCIES, DEFAULT_CURRENCY, FEATURES, PLANS, PAYMENT, get, has, price, applyToProject, paymentLink, applySettings };
 })();

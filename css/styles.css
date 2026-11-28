@@ -682,3 +682,83 @@ button {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* ---------- Package picker (studio gate & new invitation) ---------- */
+.sk-gate__card--wide {
+  width: min(760px, 100%);
+}
+.pk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 8px 0 6px;
+  text-align: left;
+}
+.pk {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px 14px;
+  border: 1px solid var(--ui-line-2);
+  border-radius: var(--r-lg);
+  background: #fff;
+  color: var(--ui-ink-2);
+  text-align: left;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.pk:hover {
+  border-color: var(--ui-gold-line);
+}
+.pk[aria-checked='true'] {
+  border-color: var(--ui-ink);
+  box-shadow: 0 0 0 1px var(--ui-ink);
+}
+.pk--pop {
+  background: #fbf7ef;
+}
+.pk__tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ui-ink);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.pk__name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.pk__price {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ui-ink);
+  letter-spacing: -0.02em;
+}
+.pk__price small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-muted);
+  letter-spacing: 0;
+}
+.pk__blurb {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.pk__feats {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ui-muted);
+}
+@media (max-width: 620px) {
+  .pk-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

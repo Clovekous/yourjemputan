@@ -85,6 +85,9 @@
     async approvedWishes(inviteId) {
       return Storage.listEntries('wishes', inviteId).filter((w) => w.status === 'approved');
     },
+    async getSettings() {
+      return null;
+    },
   };
 
   /* ---------------------------------------------------------------- Cloud */
@@ -273,7 +276,22 @@
       }
     },
 
+    async getSettings() {
+      try {
+        const d = await db().collection('settings').doc('site').get();
+        return d.exists ? d.data() : null;
+      } catch (e) {
+        return null;
+      }
+    },
+
     /* ----- Admin (enforced by firestore.rules, not by this code) ----- */
+    async adminSaveSettings(data) {
+      await db()
+        .collection('settings')
+        .doc('site')
+        .set(Object.assign({}, data, { updatedAt: fsv().serverTimestamp(), updatedBy: uid() }), { merge: true });
+    },
     async adminList() {
       const q = await invCol().get();
       return q.docs.map((doc) => {
@@ -327,7 +345,7 @@
   };
   [
     'list', 'get', 'create', 'save', 'remove', 'duplicate', 'publish', 'unpublish', 'getLastId', 'setLastId',
-    'getPublished', 'getDraft', 'addEntry', 'approvedWishes', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate',
+    'getPublished', 'getDraft', 'addEntry', 'approvedWishes', 'getSettings', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings',
   ].forEach((k) => {
     SK.Repo[k] = (...args) => {
       const b = SK.Repo.backend;

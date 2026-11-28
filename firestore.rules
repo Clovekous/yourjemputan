@@ -27,6 +27,12 @@ service cloud.firestore {
     }
     function shortText(v, max) { return v is string && v.size() <= max; }
 
+    // ---- Site settings (e.g. admin WhatsApp number): public read, admin write.
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // ---- Admin accounts: read your own entry only; managed in the console.
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

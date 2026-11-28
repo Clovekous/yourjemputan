@@ -320,3 +320,30 @@ body.adm {
     display: none;
   }
 }
+.adm-head__btns {
+  display: flex;
+  gap: 8px;
+}
+.adm-wa {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -6px 0 18px;
+  font-size: 13.5px;
+  color: var(--ui-ink-2);
+}
+.adm-wa .lucide {
+  width: 16px;
+  height: 16px;
+  color: var(--ui-gold-deep);
+}
+.adm-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ui-gold-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
