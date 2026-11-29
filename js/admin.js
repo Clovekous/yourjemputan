@@ -99,11 +99,13 @@
         const shown = !Templates.isHidden(t.id);
         const n = used[t.id] || 0;
         return (
-          `<label class="adm-design">` +
-          `<span class="adm-design__sw" style="background:${esc(t.theme.background)};color:${esc(t.theme.primary)}" aria-hidden="true">${esc(t.name.charAt(0))}</span>` +
-          `<span class="adm-design__text"><strong>${esc(t.name)}</strong><small>${n ? `${n} invitation${n === 1 ? '' : 's'} use this` : 'Not used yet'} · ${t.tier === 'premium' ? 'Premium' : 'Free'}</small></span>` +
+          `<div class="adm-design">` +
+          `<button type="button" class="adm-design__thumb" data-preview-design="${esc(t.id)}" aria-label="Preview ${esc(t.name)}" title="Preview ${esc(t.name)}">` +
+          `<span class="adm-design__mini" data-mini="${esc(t.id)}"></span><span class="adm-design__zoom"><i data-lucide="maximize-2" aria-hidden="true"></i>Preview</span></button>` +
+          `<label class="adm-design__foot">` +
+          `<span class="adm-design__text"><strong>${esc(t.name)}</strong><small>${n ? `${n} invitation${n === 1 ? ' uses' : 's use'} this` : 'Not used yet'} · ${t.tier === 'premium' ? 'Premium' : 'Free'}</small></span>` +
           `<span class="sk-switch"><input type="checkbox" data-design="${esc(t.id)}"${shown ? ' checked' : ''} aria-label="Show ${esc(t.name)} to customers"><span></span></span>` +
-          `</label>`
+          `</label></div>`
         );
       })
       .join('');
@@ -114,6 +116,19 @@
       body:
         `<p class="fld__hint" style="margin:0 0 12px">Switch a design off to hide it from the homepage and the studio. Invitations already using it keep working and keep their design.</p>` +
         `<div class="adm-designs">${rows}</div><p class="adm-err" id="des-err" role="alert"></p>`,
+      onOpen: (wrap) => {
+        wrap.querySelectorAll('[data-mini]').forEach((el) => {
+          const p = SK.Model.newProject(el.dataset.mini, 'ms');
+          p.music.enabled = false;
+          el.style.setProperty('--inv-vh', '640px');
+          el.innerHTML = SK.Invitation.render(p, { mode: 'preview', coverOnly: true, noAnim: true, idPrefix: 'adm' + el.dataset.mini });
+        });
+        icons();
+        wrap.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-preview-design]');
+          if (b) previewDesign(b.dataset.previewDesign, wrap);
+        });
+      },
       actions: [
         { label: 'Cancel', value: null },
         {
@@ -140,6 +155,46 @@
     } catch (e) {
       UI.toast('Could not save designs. ' + Auth.message(e), { type: 'error', duration: 8000 });
     }
+  }
+
+  /** Full, scrollable phone-size preview of a design with sample wording. */
+  function previewDesign(id, host = document.body) {
+    const t = SK.Templates.get(id);
+    const ov = document.createElement('div');
+    ov.className = 'adm-pv';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-label', t.name + ' preview');
+    ov.innerHTML =
+      `<div class="adm-pv__panel"><div class="adm-pv__head"><div><strong>${esc(t.name)}</strong><small>${esc(t.description)}</small></div>` +
+      `<button type="button" class="sk-icon-btn" data-pv-close aria-label="Close preview"><i data-lucide="x" aria-hidden="true"></i></button></div>` +
+      `<div class="adm-pv__phone"><div class="adm-pv__screen" id="adm-pv-screen"></div></div>` +
+      `<p class="adm-pv__hint">Sample wording · scroll to see every section</p></div>`;
+    host.appendChild(ov);
+    const screen = ov.querySelector('#adm-pv-screen');
+    screen.style.setProperty('--inv-vh', screen.clientHeight + 'px');
+    const p = SK.Model.newProject(id, 'ms');
+    p.music.enabled = false;
+    SK.Invitation.mount(screen, p, { mode: 'preview', scrollRoot: screen, reset: true, guest: 'Dayang Nurul & Keluarga', idPrefix: 'admpv' });
+    icons();
+    const close = () => {
+      window.removeEventListener('keydown', onKey, true);
+      if (SK.Music) SK.Music.stop(true);
+      ov.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        // Close only the preview, not the Designs window underneath
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        close();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov || e.target.closest('[data-pv-close]')) close();
+    });
+    ov.querySelector('[data-pv-close]').focus();
   }
 
   async function openSettings() {
