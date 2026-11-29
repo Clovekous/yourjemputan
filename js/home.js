@@ -199,10 +199,141 @@
     const create = $('#nav-create');
     if (!b) return;
     const signedIn = !Auth || !Auth.enabled || !!Auth.user;
-    b.textContent = !Auth || !Auth.enabled ? 'Open studio' : Auth.user ? 'My invitations' : 'Sign in';
-    b.className = 'h-btn ' + (signedIn ? 'h-btn--ghost nav__studio' : 'h-btn--dark');
+    if (signedIn) {
+      const u = Auth && Auth.user;
+      const initial = esc(((u && (u.displayName || u.email)) || 'Y').trim().charAt(0).toUpperCase());
+      const photo = u && u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : initial;
+      b.innerHTML = `<span class="acct__avatar" aria-hidden="true">${photo}</span><span>My invitations</span><i data-lucide="chevron-down" aria-hidden="true"></i>`;
+      b.className = 'h-btn h-btn--ghost acct__btn';
+      icons();
+    } else {
+      b.textContent = 'Sign in';
+      b.className = 'h-btn h-btn--dark';
+      closeMenu();
+    }
     if (create) create.hidden = !signedIn;
   }
+
+  /* ---------- "My invitations" menu ---------- */
+  const STATUS = {
+    draft: ['Draft', ''],
+    pending: ['Awaiting activation', 'is-pending'],
+    active: ['Live', 'is-live'],
+    expired: ['Expired', 'is-expired'],
+  };
+  let menuRows = [];
+  const menuOpen = () => !$('#acct-menu').hidden;
+
+  function tileStyle(templateId) {
+    const t = Templates.get(templateId);
+    const dark = ['malay-traditional', 'islamic-classic'].includes(t.id);
+    return `background:${dark ? t.theme.primary : t.theme.background};color:${dark ? t.theme.accent : t.theme.primary};font-family:${Templates.fontStack(t.theme.scriptFont)}`;
+  }
+  function menuHead() {
+    const u = Auth && Auth.user;
+    if (!u) return '';
+    const user = Auth.username ? '@' + Auth.username : u.email || '';
+    return `<div class="acct__head"><strong>${esc(u.displayName || 'My account')}</strong><small>${esc(user)}</small></div>`;
+  }
+  function rowHTML(r) {
+    const st = r.status || 'draft';
+    const [label, cls] = STATUS[st] || STATUS.draft;
+    const plan = Plans.get(r.plan);
+    const name = r.name || 'Untitled invitation';
+    return (
+      `<li class="acct__row">` +
+      `<a class="acct__open" href="studio.html?id=${encodeURIComponent(r.id)}">` +
+      `<span class="acct__tile" style="${tileStyle(r.templateId)}" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>` +
+      `<span class="acct__info"><strong>${esc(name)}</strong>` +
+      `<small><span class="acct__status ${cls}">${esc(label)}</span>${plan ? ' · ' + esc(plan.name) : ''} · ${esc(SK.util.timeAgo(r.updatedAt))}</small></span></a>` +
+      (st === 'draft'
+        ? `<button type="button" class="acct__del" data-del="${esc(r.id)}" aria-label="Delete draft ${esc(name)}" title="Delete draft"><i data-lucide="trash-2" aria-hidden="true"></i></button>`
+        : '') +
+      `</li>`
+    );
+  }
+  function renderMenu(state) {
+    const menu = $('#acct-menu');
+    let body;
+    if (state === 'loading') body = `<div class="acct__empty"><span class="acct__spin" aria-hidden="true"></span>Loading your invitations…</div>`;
+    else if (state === 'error') body = `<div class="acct__empty">Couldn’t load your invitations. <button type="button" class="acct__link" data-retry>Try again</button></div>`;
+    else if (!menuRows.length) body = `<div class="acct__empty"><strong>No invitations yet</strong>Choose a package to start your first kad jemputan.</div>`;
+    else {
+      const drafts = menuRows.filter((r) => (r.status || 'draft') === 'draft').length;
+      body =
+        `<p class="acct__label">Your invitations · ${menuRows.length}</p>` +
+        `<ul class="acct__list">${menuRows.map(rowHTML).join('')}</ul>` +
+        (drafts ? `<p class="acct__note">Unused drafts can be deleted. Submitted and live invitations are kept safe.</p>` : '');
+    }
+    menu.innerHTML =
+      menuHead() +
+      body +
+      `<div class="acct__foot"><a class="h-btn h-btn--dark acct__new" href="#packages" data-new><i data-lucide="plus" aria-hidden="true"></i>New invitation</a>` +
+      (Auth && Auth.enabled && Auth.user ? `<button type="button" class="acct__link" data-signout>Sign out</button>` : '') +
+      `</div>`;
+    icons();
+  }
+  async function loadMenu() {
+    renderMenu('loading');
+    try {
+      menuRows = await SK.Repo.list();
+      renderMenu();
+    } catch (e) {
+      renderMenu('error');
+    }
+  }
+  function openMenu() {
+    const menu = $('#acct-menu');
+    menu.hidden = false;
+    $('#nav-account').setAttribute('aria-expanded', 'true');
+    loadMenu();
+  }
+  function closeMenu() {
+    const menu = $('#acct-menu');
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    $('#nav-account').setAttribute('aria-expanded', 'false');
+  }
+  async function deleteDraft(id, btn) {
+    const r = menuRows.find((x) => x.id === id);
+    if (!r) return;
+    const ok = await SK.UI.confirm({
+      title: 'Delete this draft?',
+      message: `“${r.name || 'Untitled invitation'}” will be permanently deleted. This can’t be undone.`,
+      confirmText: 'Delete draft',
+      danger: true,
+    });
+    if (!ok) return;
+    btn.disabled = true;
+    try {
+      await SK.Repo.remove(id);
+      menuRows = menuRows.filter((x) => x.id !== id);
+      renderMenu();
+      SK.UI.toast('Draft deleted.', { type: 'info' });
+    } catch (e) {
+      btn.disabled = false;
+      SK.UI.toast('Couldn’t delete the draft. Please try again.', { type: 'error' });
+    }
+  }
+  $('#acct-menu').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) return deleteDraft(del.dataset.del, del);
+    if (e.target.closest('[data-retry]')) return loadMenu();
+    if (e.target.closest('[data-signout]')) {
+      closeMenu();
+      return Auth.signOut().then(() => SK.UI.toast('Signed out.', { type: 'info' }));
+    }
+    if (e.target.closest('[data-new]')) closeMenu();
+  });
+  document.addEventListener('click', (e) => {
+    if (menuOpen() && !e.target.closest('#acct') && !e.target.closest('.sk-modal-backdrop')) closeMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menuOpen() && !document.querySelector('.sk-modal-backdrop')) {
+      closeMenu();
+      $('#nav-account').focus();
+    }
+  });
   async function ensureSignedIn() {
     if (!Auth || !Auth.enabled) return true;
     await Auth.ready();
@@ -221,9 +352,12 @@
     if (!nav && !choose) return;
     e.preventDefault();
     const target = choose ? choose.getAttribute('href') : 'studio.html';
-    if (nav && Auth && Auth.enabled && !Auth.user) {
-      if (await ensureSignedIn()) renderAccountBtn();
-      return;
+    if (nav) {
+      if (Auth && Auth.enabled && !Auth.user) {
+        if (await ensureSignedIn()) renderAccountBtn();
+        return;
+      }
+      return menuOpen() ? closeMenu() : openMenu();
     }
     if (await ensureSignedIn()) location.href = target;
   });
