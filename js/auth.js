@@ -38,6 +38,7 @@
       auth = firebase.auth();
       db = firebase.firestore ? firebase.firestore() : null;
       storage = firebase.storage ? firebase.storage() : null;
+      if (storage) storage.setMaxUploadRetryTime(40000);
     } catch (e) {
       console.error('Firebase init failed', e);
       return resolve(null);

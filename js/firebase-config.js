@@ -18,3 +18,21 @@ window.SK.FIREBASE_CONFIG = {
   messagingSenderId: '509067232986',
   appId: '1:509067232986:web:d4e5e75504280c4348c7e3',
 };
+
+/* --------------------------------------------------------------------------
+   Photo & music hosting — Cloudinary (free plan).
+   Firebase Storage needs the paid Blaze plan, so uploads go to Cloudinary.
+
+   1. Sign up free at https://cloudinary.com
+   2. Dashboard → copy your "Cloud name" into cloudName below.
+   3. Settings → Upload → Upload presets → Add upload preset:
+        Signing mode: Unsigned · Folder: yourjemputan
+        Allowed formats: jpg, jpeg, png, webp, gif, mp3, m4a, aac, ogg, wav
+        Max file size: 10 MB · Incoming transformation: c_limit,w_2000,h_2000
+      Save, then copy the preset name into uploadPreset below.
+   Both values are public identifiers, safe to commit.
+   -------------------------------------------------------------------------- */
+window.SK.CLOUDINARY = {
+  cloudName: 'p0grmj99',
+  uploadPreset: 'yourjemputan_upload',
+};

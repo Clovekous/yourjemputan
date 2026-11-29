@@ -79,7 +79,8 @@ be anon-only with Row Level Security — never a service-role key in the fronten
 | What | Where |
 |---|---|
 | Website code, templates, music catalogue, package prices | **GitHub** (this repository; can be hosted free on GitHub Pages) |
-| Customer accounts, usernames, invitation designs, uploads, RSVPs, wishes | **Firebase** (Auth, Firestore, Storage), private to each Google account |
+| Customer accounts, usernames, invitation designs, RSVPs, wishes | **Firebase** (Auth, Firestore), private to each Google account |
+| Uploaded photos & music | **Cloudinary** free plan, unsigned upload preset (see `js/firebase-config.js`) |
 | Admin accounts | Firestore `admins/{uid}` — added by hand in the Firebase console, never in code |
 
 Without Firebase configured, the site runs in **demo mode** (no sign-in, data stays in the browser).
@@ -90,7 +91,7 @@ Without Firebase configured, the site runs in **demo mode** (no sign-in, data st
 2. **Authentication → Sign-in method → Google → Enable.**
    Then **Settings → Authorised domains**: add your site's domain (e.g. `yourname.github.io`).
 3. **Firestore Database → Create database** (production mode, region `asia-southeast1` Singapore is closest to Brunei).
-4. **Storage → Get started** (same region). Storage may require the Blaze plan on new projects; it stays free within the free quota.
+4. Photo uploads use **Cloudinary** (free) instead of Firebase Storage, which needs the paid Blaze plan. Fill in `SK.CLOUDINARY` in `js/firebase-config.js` — the steps are in that file.
 5. **Project settings → Your apps → Web app (`</>`)** → copy the config into `js/firebase-config.js`.
 6. **Deploy the security rules** (they enforce ownership, admin-only activation, end dates and unique usernames):
    ```bash

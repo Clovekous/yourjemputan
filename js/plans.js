@@ -36,10 +36,6 @@
     { id: 'attendance', label: 'RSVP / attendance' },
     { id: 'wishes', label: 'Ucapan & doa (wishes)' },
     { id: 'gallery', label: 'Photo gallery' },
-    { id: 'guestlist', label: 'Guest list & named links', soon: true },
-    { id: 'moneygift', label: 'Money gift (bank QR)', soon: true },
-    { id: 'wishlist', label: 'Gift wishlist', soon: true },
-    { id: 'customlink', label: 'Custom link', soon: true },
   ];
 
   const PLANS = [

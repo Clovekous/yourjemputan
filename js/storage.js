@@ -181,6 +181,44 @@
     cache.set(id, { url: URL.createObjectURL(rec.blob), type: rec.type, name: rec.name, size: rec.size });
   }
 
+  /* ---------- Cloud uploads: Cloudinary (free plan, unsigned preset) ---------- */
+  const cloudinary = () => {
+    const c = SK.CLOUDINARY || {};
+    return c.cloudName && c.uploadPreset ? c : null;
+  };
+  /** Serve photos in the best format and quality for each guest's device. */
+  function deliveryUrl(url, type) {
+    if (!/^image\//.test(type) || /\.gif(\?|$)/i.test(url)) return url;
+    return url.replace('/image/upload/', '/image/upload/f_auto,q_auto/');
+  }
+  async function cloudUpload(blob, meta) {
+    const c = cloudinary();
+    if (!c) throw new Error('Photo uploads aren’t switched on yet. Please contact YourJemputan.');
+    const A = SK.Auth;
+    const form = new FormData();
+    form.append('file', blob, meta.name || 'upload');
+    form.append('upload_preset', c.uploadPreset);
+    form.append('folder', 'yourjemputan/' + ((A && A.user && A.user.uid) || 'guest'));
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60000); // never spin forever
+    let res;
+    try {
+      res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(c.cloudName)}/auto/upload`, { method: 'POST', body: form, signal: ctrl.signal });
+    } catch (e) {
+      throw new Error(e && e.name === 'AbortError' ? 'Upload took too long. Check your connection and try again.' : 'Upload failed. Check your connection and try again.');
+    } finally {
+      clearTimeout(timer);
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.secure_url) {
+      const msg = (data.error && data.error.message) || '';
+      if (/file size|too large/i.test(msg)) throw new Error('That file is too large. Photos and music must be 10 MB or smaller.');
+      if (/format/i.test(msg)) throw new Error('That file type isn’t supported. Use JPG, PNG or WebP photos, or MP3/M4A music.');
+      throw new Error('Upload failed' + (msg ? ': ' + msg : '. Please try again.'));
+    }
+    return deliveryUrl(data.secure_url, blob.type);
+  }
+
   const Assets = {
     get mode() {
       return assetMode;
@@ -208,12 +246,9 @@
     async put(blob, meta = {}) {
       const id = uid('ast');
       const A = SK.Auth;
-      if (A && A.enabled && A.user && A.storage) {
-        // Cloud: upload to Firebase Storage under the owner's folder.
-        const ext = (blob.type.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 5);
-        const ref = A.storage.ref(`users/${A.user.uid}/assets/${id}.${ext}`);
-        await ref.put(blob, { contentType: blob.type, cacheControl: 'public,max-age=31536000' });
-        const url = await ref.getDownloadURL();
+      if (A && A.enabled && A.user) {
+        // Signed in: host the file so guests can see it.
+        const url = await cloudUpload(blob, meta);
         cache.set(id, { url, type: blob.type, name: meta.name || '', size: blob.size });
         return id;
       }

@@ -541,7 +541,7 @@
     if (info) {
       const playing = Music.state === 'playing' && Music.current && Music.current.key === 'upload';
       return (
-        `<div class="trk" data-drop="audio"><span class="trk__text"><strong>${esc(info.name || 'Your audio')}</strong><small>${SK.util.formatBytes(info.size || 0)} · stored on this device</small></span>` +
+        `<div class="trk" data-drop="audio"><span class="trk__text"><strong>${esc(info.name || 'Your audio')}</strong><small>${SK.util.formatBytes(info.size || 0)} · ${/^https:/.test(info.url || '') ? 'uploaded' : 'stored on this device'}</small></span>` +
         `<button type="button" class="sk-icon-btn${playing ? ' is-playing' : ''}" data-action="music-test" aria-label="${playing ? 'Stop' : 'Play'} your audio"><i data-lucide="${playing ? 'square' : 'play'}" aria-hidden="true"></i></button></div>` +
         `<div class="fld-actions"><button type="button" class="sk-btn sk-btn--sm" data-action="audio-pick"><i data-lucide="replace" aria-hidden="true"></i>Replace</button>` +
         `<button type="button" class="sk-btn sk-btn--sm sk-btn--ghost" data-action="audio-remove"><i data-lucide="trash-2" aria-hidden="true"></i>Remove</button></div>${input}`
@@ -1486,7 +1486,7 @@
       }, { left: false });
       UI.toast('Audio uploaded.');
     } catch (e) {
-      UI.toast('The audio file could not be stored.', { type: 'error' });
+      UI.toast((e && e.message) || 'The audio file could not be stored.', { type: 'error', duration: 5000 });
     } finally {
       if (zone && zone.isConnected) zone.classList.remove('is-busy');
     }
