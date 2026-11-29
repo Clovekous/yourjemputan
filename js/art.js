@@ -396,6 +396,32 @@
       frame = `<circle cx="60" cy="60" r="47" stroke="${g}" stroke-width="1"/><g fill="${g}">${stars}</g><path d="M66 6A8 8 0 1 1 54 6A6 6 0 1 0 66 6Z" fill="${g}" transform="translate(0 -2)"/>`;
     } else if (kind === 'rule') {
       frame = `<path d="M18 30H102M18 92H102" stroke="currentColor" stroke-width=".8"/>`;
+    } else if (kind === 'vine') {
+      // Two overlapping serif initials with a fine leafy sprig winding through them
+      let leaves = '';
+      const lf = (x, y, rot, l = 9) =>
+        `<path transform="translate(${x} ${y}) rotate(${rot})" d="M0 0C${l * 0.3} ${-l * 0.32} ${l * 0.72} ${-l * 0.32} ${l} 0C${l * 0.72} ${l * 0.32} ${l * 0.3} ${l * 0.32} 0 0Z"/>`;
+      leaves += lf(70, 34, -50) + lf(76, 46, 20) + lf(64, 58, -30, 8) + lf(58, 74, 40, 8) + lf(54, 88, -20, 7) + lf(74, 26, -80, 7);
+      const berries = [[82, 22], [86, 30], [80, 16], [48, 98], [44, 92]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join('');
+      return (
+        `<svg class="inv-mono__svg inv-mono__svg--vine" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false">` +
+        `<text x="44" y="62" text-anchor="middle" fill="currentColor" style="font-family:var(--f-display);font-size:58px">${A}</text>` +
+        `<text x="74" y="104" text-anchor="middle" fill="currentColor" style="font-family:var(--f-display);font-size:58px">${B}</text>` +
+        `<path d="M86 12C70 30 74 50 62 66S50 92 40 104" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/>` +
+        `<g fill="currentColor" opacity=".85">${leaves}${berries}</g></svg>`
+      );
+    } else if (kind === 'initials') {
+      // "A | B" split by a slender flower stem
+      return (
+        `<svg class="inv-mono__svg inv-mono__svg--initials" viewBox="0 0 160 120" fill="none" aria-hidden="true" focusable="false">` +
+        `<text x="46" y="80" text-anchor="middle" fill="currentColor" style="font-family:var(--f-display);font-size:42px;letter-spacing:2px">${A}</text>` +
+        `<text x="114" y="80" text-anchor="middle" fill="currentColor" style="font-family:var(--f-display);font-size:42px;letter-spacing:2px">${B}</text>` +
+        `<path d="M80 112C79 90 81 60 80 30" stroke="var(--c-accent)" stroke-width="1" stroke-linecap="round"/>` +
+        `<path d="M80 70C86 64 92 64 96 66M80 56C74 50 69 50 65 52" stroke="var(--c-accent)" stroke-width=".8" stroke-linecap="round"/>` +
+        `<g transform="translate(80 24)">${[0, 72, 144, 216, 288]
+          .map((r) => `<ellipse rx="3.2" ry="7" cy="-7" transform="rotate(${r})" fill="var(--c-primary)" opacity=".55"/>`)
+          .join('')}<circle r="2.6" fill="#d8b04a"/></g></svg>`
+      );
     }
     return (
       `<svg class="inv-mono__svg" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false">` +
@@ -406,10 +432,43 @@
     );
   }
 
+  /** Ornate gold frame pieces: four baroque scroll corners and a crest top & bottom. */
+  function frame(kind) {
+    if (kind !== 'ornate') return '';
+    const id = nid();
+    const g = `url(#${id}g)`;
+    const defsG = `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f6d35"/><stop offset=".4" stop-color="#d9bd7e"/><stop offset=".7" stop-color="#a6834a"/><stop offset="1" stop-color="#e2c98f"/></linearGradient></defs>`;
+    const corner =
+      `<svg viewBox="0 0 90 90" fill="none" stroke="${g}" stroke-linecap="round" aria-hidden="true" focusable="false">${defsG}` +
+      // main C-scrolls
+      `<path d="M10 86C8 52 18 26 44 14C58 8 74 8 86 10" stroke-width="1.6"/>` +
+      `<path d="M18 86C17 58 25 36 46 24C58 18 72 17 86 18" stroke-width=".8"/>` +
+      // spiral curls at the two ends
+      `<path d="M44 14C40 6 30 4 26 10C22 16 28 22 34 19C38 17 37 12 33 12" stroke-width="1.3"/>` +
+      `<path d="M14 44C6 40 4 30 10 26C16 22 22 28 19 34C17 38 12 37 12 33" stroke-width="1.3"/>` +
+      // acanthus leaves sweeping from the corner
+      `<path d="M10 10C22 12 30 20 32 32C24 30 16 22 10 10Z" stroke-width="1"/>` +
+      `<path d="M10 10C14 18 22 22 30 22M10 10C18 14 22 22 22 30" stroke-width=".6"/>` +
+      `<path d="M30 40C36 34 46 32 54 34C48 40 38 42 30 40Z" stroke-width=".9"/>` +
+      `<path d="M40 30C34 36 32 46 34 54C40 48 42 38 40 30Z" stroke-width=".9"/>` +
+      `<g fill="${g}" stroke="none"><circle cx="10" cy="10" r="2.6"/><circle cx="56" cy="12" r="1.4"/><circle cx="12" cy="56" r="1.4"/><circle cx="66" cy="10.5" r="1"/><circle cx="10.5" cy="66" r="1"/></g>` +
+      `</svg>`;
+    const crest =
+      `<svg viewBox="0 0 120 40" fill="none" stroke="${g}" stroke-linecap="round" aria-hidden="true" focusable="false">${defsG}` +
+      `<path d="M60 4C54 14 54 24 60 34C66 24 66 14 60 4Z" stroke-width="1.1"/>` +
+      `<path d="M60 34C48 30 40 22 38 12C46 14 54 22 60 34ZM60 34C72 30 80 22 82 12C74 14 66 22 60 34Z" stroke-width="1"/>` +
+      `<path d="M38 12C30 8 20 10 16 18C12 26 20 32 26 28C30 25 28 20 24 21M82 12C90 8 100 10 104 18C108 26 100 32 94 28C90 25 92 20 96 21" stroke-width="1.1"/>` +
+      `<path d="M4 34H40M80 34H116" stroke-width=".9"/><circle cx="60" cy="2.5" r="2" fill="${g}" stroke="none"/></svg>`;
+    return (
+      ['tl', 'tr', 'bl', 'br'].map((k) => `<span class="inv-frame__c inv-frame__c--${k}">${corner}</span>`).join('') +
+      `<span class="inv-frame__crest inv-frame__crest--t">${crest}</span><span class="inv-frame__crest inv-frame__crest--b">${crest}</span>`
+    );
+  }
+
   function cover(name, theme) {
     const fn = COVERS[name];
     return fn ? fn(theme || {}) : '';
   }
 
-  SK.Art = { cover, sprig, monogram, PAL };
+  SK.Art = { cover, sprig, monogram, frame, PAL };
 })();

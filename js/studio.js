@@ -522,10 +522,11 @@
   function imageFieldHTML(f, v, id, label, hint) {
     const url = Assets.url(v);
     const info = Assets.info(v);
-    const input = `<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-file="image" data-path="${esc(f.path)}" data-max="${f.maxPx || 1600}" aria-label="${label}">`;
+    const alphaAttr = f.alpha ? ' data-alpha="1"' : '';
+    const input = `<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-file="image" data-path="${esc(f.path)}" data-max="${f.maxPx || 1600}"${alphaAttr} aria-label="${label}">`;
     if (url)
       return (
-        `<div class="fld"><span class="fld__label">${label}</span><div class="img-fld" data-drop="image" data-path="${esc(f.path)}" data-max="${f.maxPx || 1600}">` +
+        `<div class="fld"><span class="fld__label">${label}</span><div class="img-fld" data-drop="image" data-path="${esc(f.path)}" data-max="${f.maxPx || 1600}"${alphaAttr}>` +
         `<div class="img-prev"><img src="${esc(url)}" alt="${label} preview"><div class="img-prev__meta">` +
         (info ? `<small>${esc(info.name || 'Uploaded image')} · ${SK.util.formatBytes(info.size || 0)}</small>` : '') +
         `<div class="fld-actions"><button type="button" class="sk-btn sk-btn--sm" data-action="img-pick"><i data-lucide="replace" aria-hidden="true"></i>Replace</button>` +
@@ -533,7 +534,7 @@
         input + `</div>${hint}</div>`
       );
     return (
-      `<div class="fld"><span class="fld__label">${label}</span><div class="img-fld" data-drop="image" data-path="${esc(f.path)}" data-max="${f.maxPx || 1600}">` +
+      `<div class="fld"><span class="fld__label">${label}</span><div class="img-fld" data-drop="image" data-path="${esc(f.path)}" data-max="${f.maxPx || 1600}"${alphaAttr}>` +
       `<button type="button" class="img-drop" data-action="img-pick"><i data-lucide="image-up" aria-hidden="true"></i><strong>Upload image</strong><small>Drop a file or click · JPG, PNG, WebP · max 15 MB</small></button>` +
       input + `</div>${hint}</div>`
     );
@@ -855,6 +856,13 @@
               ? 'This template shows the photo in an arched frame above the names.'
               : 'This template places the photo behind the names with a soft overlay.',
             fields: [{ type: 'image', path: 'content.cover.imageId', label: 'Cover photo', maxPx: 1800 }],
+          },
+          {
+            title: 'Wedding logo',
+            desc: 'Have your own wedding logo or monogram? Upload it and it replaces the design’s monogram on the cover and closing.',
+            fields: [
+              { type: 'image', path: 'content.cover.logoId', label: 'Logo', maxPx: 900, alpha: true, hint: 'A PNG with a transparent background looks best.' },
+            ],
           },
           {
             title: 'Personal greeting',
@@ -1459,7 +1467,7 @@
   }
 
   /** Validate, downscale and re-encode an image before storing it. */
-  async function storeImage(file, maxPx) {
+  async function storeImage(file, maxPx, { alpha = false } = {}) {
     if (!/^image\/(jpeg|png|webp|gif)$/i.test(file.type)) throw new Error(`“${file.name}” isn’t a supported image. Use JPG, PNG or WebP.`);
     if (file.size > IMG_MAX_BYTES) throw new Error(`“${file.name}” is larger than 15 MB.`);
     let src;
@@ -1475,10 +1483,13 @@
     canvas.width = Math.round(w * s);
     canvas.height = Math.round(h * s);
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (!alpha) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.84));
+    // Logos keep their transparent background (PNG); photos become compact JPEGs
+    const blob = await new Promise((r) => (alpha ? canvas.toBlob(r, 'image/png') : canvas.toBlob(r, 'image/jpeg', 0.84)));
     const out = blob && (blob.size < file.size || s < 1) ? blob : file;
     return Assets.put(out, { name: file.name });
   }
@@ -1491,7 +1502,7 @@
     try {
       if (kind === 'image') {
         const path = zone.dataset.path;
-        const id = await storeImage(list[0], +zone.dataset.max || 1600);
+        const id = await storeImage(list[0], +zone.dataset.max || 1600, { alpha: zone.dataset.alpha === '1' });
         commit(path, id, { coalesce: false, panel: true });
         UI.toast('Image uploaded.');
       } else if (kind === 'gallery') {

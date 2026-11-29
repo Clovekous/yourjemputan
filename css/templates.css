@@ -4016,3 +4016,615 @@
 .inv[data-mode='editor'] .inv-bq__sway {
   animation: inv-sway 9s ease-in-out infinite alternate;
 }
+
+/* ==========================================================================
+   DESIGN v3 — BOTANICAL STATIONERY
+   Public-domain botanical paintings (assets/art) printed onto the card with
+   multiply, so the plate's paper disappears and only the painting remains.
+   ========================================================================== */
+
+/* Every section carries its own paper colour so multiply has a backdrop */
+.inv-sec:not(.inv-sec--alt) {
+  background-color: var(--c-bg);
+}
+
+/* ---------- Painted botanicals ---------- */
+.inv-flora-layer {
+  /* No z-index here: a stacking context would isolate the paintings from the
+     card's paper and multiply would have nothing to blend with. */
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.inv-flora {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: min(var(--w), var(--max));
+  height: auto;
+  max-width: none;
+  display: block;
+  z-index: var(--fz, 0);
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -100%) rotate(var(--r)) scaleX(var(--sx));
+  mix-blend-mode: multiply;
+  opacity: calc(var(--o) * 0.999);
+  animation: inv-flora-in 1.8s var(--m-ease) both, inv-flora-sway 11s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 0.14s), calc(1.8s + var(--i) * 0.6s);
+}
+@keyframes inv-flora-in {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+@keyframes inv-flora-sway {
+  from { rotate: -0.7deg; }
+  to { rotate: 0.9deg; }
+}
+.inv[data-mode='editor'] .inv-flora {
+  animation: inv-flora-sway 11s ease-in-out infinite alternate;
+}
+.inv[data-motion='off'] .inv-flora,
+.inv.is-thumb .inv-flora {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inv-flora {
+    animation: none !important;
+  }
+}
+/* Wider screens: keep botanicals at a graceful size */
+@container (min-width: 700px) {
+  .inv-flora {
+    width: min(calc(var(--w) * 0.55), var(--max));
+  }
+}
+
+/* Painted backdrop (cover) */
+.inv-cover__paint {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+}
+
+/* ---------- Cover frames ---------- */
+.inv-cover__body {
+  position: relative;
+}
+.inv-frame {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.inv.is-opening .inv-cover__body > .inv-frame {
+  animation-name: inv-frame-in;
+}
+@keyframes inv-frame-in {
+  from { opacity: 0; transform: scale(0.97); }
+}
+
+/* Ornate gold (Ivory & Gold) */
+.inv-frame--ornate {
+  inset: -8px -2px;
+  border: 1px solid color-mix(in srgb, var(--c-primary) 75%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--c-primary) 35%, transparent);
+  outline-offset: -7px;
+}
+.inv-frame__c {
+  position: absolute;
+  width: 74px;
+  height: 74px;
+}
+.inv-frame__c svg,
+.inv-frame__crest svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.inv-frame__c--tl { top: -14px; left: -14px; }
+.inv-frame__c--tr { top: -14px; right: -14px; transform: scaleX(-1); }
+.inv-frame__c--bl { bottom: -14px; left: -14px; transform: scaleY(-1); }
+.inv-frame__c--br { bottom: -14px; right: -14px; transform: scale(-1, -1); }
+.inv-frame__crest {
+  position: absolute;
+  left: 50%;
+  width: 132px;
+  height: 44px;
+  margin-left: -66px;
+  background: var(--c-bg);
+  padding: 0 8px;
+}
+.inv-frame__crest--t { top: -30px; }
+.inv-frame__crest--b { bottom: -30px; transform: rotate(180deg); }
+
+/* Ivory arch (Sage & Ivory Arch) */
+.inv-frame--arch {
+  inset: -6px 0 -10px;
+  border: 1px solid color-mix(in srgb, var(--c-accent) 80%, transparent);
+  border-radius: 999px 999px 14px 14px;
+  outline: 1px solid color-mix(in srgb, var(--c-accent) 35%, transparent);
+  outline-offset: -8px;
+  background: linear-gradient(180deg, color-mix(in srgb, #fff 55%, var(--c-bg)), var(--c-bg) 60%);
+  box-shadow: 0 30px 60px -40px rgba(40, 50, 30, 0.45);
+}
+
+/* Gold-lined pill (Peony & Hydrangea) */
+.inv-frame--pill {
+  inset: -14px -4px;
+  border-radius: 999px;
+  background: #fffdfa;
+  box-shadow: 0 0 0 10px rgba(255, 253, 250, 0.85), 0 30px 60px -36px rgba(120, 90, 60, 0.5);
+}
+.inv-frame--pill::after {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border-radius: 999px;
+  border: 1.2px solid transparent;
+  background: linear-gradient(135deg, #e6cf97, #b48a3c 40%, #f0dea6 60%, #a98446) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Lace oval (Lace Garden) */
+.inv-frame--lace {
+  inset: -18px -10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 45%, #f6f2ea 58%, #eee8dc 100%);
+  box-shadow: 0 0 0 5px rgba(246, 242, 234, 0.95), 0 0 0 6px rgba(255, 255, 255, 0.75), 0 0 0 16px rgba(246, 242, 234, 0.28),
+    0 40px 80px -30px rgba(0, 0, 0, 0.6);
+}
+.inv-frame--lace::before,
+.inv-frame--lace::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.inv-frame--lace::before {
+  inset: -13px;
+  border: 7px dotted rgba(250, 247, 240, 0.95);
+}
+.inv-frame--lace::after {
+  inset: -24px;
+  border: 4px dotted rgba(250, 247, 240, 0.7);
+}
+
+/* Songket double rule (Songket Rose) */
+.inv-frame--songket {
+  inset: -10px -4px;
+  border: 1px solid color-mix(in srgb, var(--c-accent) 70%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--c-accent) 35%, transparent);
+  outline-offset: -7px;
+}
+
+/* Uploaded wedding logo */
+.inv-logo {
+  display: flex;
+  justify-content: var(--jc, center);
+}
+.inv-logo img {
+  width: auto;
+  max-width: min(200px, 60%);
+  max-height: 140px;
+  object-fit: contain;
+}
+.inv-cover__mono.inv-logo {
+  margin-bottom: 1.2em;
+}
+
+/* ---------- Per-design finishing ---------- */
+
+/* Shared: cover text sits above the paintings */
+.inv-cover .inv-cover__frame {
+  z-index: 1;
+}
+.inv[data-tpl='luxury-gold'] .inv-cover .inv-flora,
+.inv[data-tpl='peony-pill'] .inv-cover .inv-flora,
+.inv[data-tpl='islamic-classic'] .inv-cover .inv-flora {
+  --fz: 2;
+}
+.inv[data-tpl='luxury-gold'] .inv-cover__bismillah,
+.inv[data-tpl='islamic-classic'] .inv-cover__bismillah,
+.inv[data-tpl='vintage-rose'] .inv-cover__bismillah {
+  display: block;
+  margin-bottom: 0.4em;
+  color: var(--c-primary);
+}
+
+/* Ivory & Gold */
+.inv[data-tpl='luxury-gold'] {
+  --c-on-primary: #fffaf0;
+}
+.inv[data-tpl='luxury-gold'] .inv-cover__body {
+  padding: 58px 30px 54px;
+  max-width: 340px;
+  margin: 0 auto;
+}
+.inv[data-tpl='luxury-gold'] .inv-cover__names {
+  font-size: 3.3em;
+}
+.inv[data-tpl='luxury-gold'] .inv-cover__names > span:not(.inv-amp) {
+  display: inline;
+}
+.inv[data-tpl='luxury-gold'] .inv-cover__names .inv-amp {
+  display: inline;
+  font-size: 0.7em;
+  padding: 0 0.12em;
+}
+.inv[data-tpl='luxury-gold'] .inv-cover__eyebrow {
+  font-family: var(--f-display);
+  letter-spacing: 0.3em;
+  color: color-mix(in srgb, var(--c-primary) 80%, var(--c-text));
+}
+.inv[data-tpl='luxury-gold'] .inv-sec + .inv-sec::before {
+  background: linear-gradient(90deg, transparent, var(--c-primary), transparent);
+}
+.inv[data-tpl='luxury-gold'] .inv-reply,
+.inv[data-tpl='vintage-rose'] .inv-reply,
+.inv[data-tpl='royal-navy'] .inv-reply {
+  background: color-mix(in srgb, #fff 55%, var(--c-bg));
+}
+.inv[data-tpl='luxury-gold'] .inv-btn {
+  background: linear-gradient(100deg, #9c7a3e, #d8bd80 48%, #a8864b);
+  border-color: #b8975a;
+  color: #fffaf0;
+}
+.inv[data-tpl='luxury-gold'] .inv-btn--ghost,
+.inv[data-tpl='luxury-gold'] .inv-btn--sm.inv-btn--ghost {
+  background: transparent;
+  color: var(--c-primary);
+}
+
+/* Vine Monogram */
+.inv[data-tpl='minimal-ivory'] {
+  --vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%23d6ccbb' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M-10 170C30 130 40 90 80 70S140 30 190 -10'/%3E%3Cpath d='M80 250C120 210 130 170 170 150'/%3E%3C/g%3E%3Cg fill='%23ddd3c3'%3E%3Cpath d='M30 128c10-10 22-12 30-8-8 10-20 12-30 8z'/%3E%3Cpath d='M44 104c-4-14 0-26 8-30 4 12 0 24-8 30z'/%3E%3Cpath d='M92 64c10-8 22-8 28-2-10 8-20 8-28 2z'/%3E%3Cpath d='M118 44c-2-14 4-24 12-26 2 12-4 22-12 26z'/%3E%3Cpath d='M150 14c10-6 20-4 24 2-10 6-18 4-24-2z'/%3E%3Cpath d='M64 88c-12 4-22 0-26-6 12-4 20 0 26 6z'/%3E%3Ccircle cx='70' cy='60' r='3'/%3E%3Ccircle cx='76' cy='52' r='2.4'/%3E%3Ccircle cx='64' cy='54' r='2.2'/%3E%3Ccircle cx='160' cy='150' r='3'/%3E%3Ccircle cx='152' cy='160' r='2.4'/%3E%3C/g%3E%3C/svg%3E");
+}
+.inv[data-tpl='minimal-ivory'] .inv-cover,
+.inv[data-tpl='minimal-ivory'] .inv-sec--alt {
+  background-image: var(--vine);
+  background-size: 180px 180px;
+}
+.inv[data-tpl='minimal-ivory'] .inv-mono {
+  color: #2a2622;
+}
+.inv[data-tpl='minimal-ivory'] .inv-mono svg {
+  width: 110px;
+  height: 110px;
+}
+.inv[data-tpl='minimal-ivory'] .inv-cover__mono {
+  margin-bottom: 2.4em;
+}
+.inv[data-tpl='minimal-ivory'] .inv-cover__names {
+  font-family: var(--f-display);
+  font-size: 2.35em;
+  letter-spacing: -0.01em;
+}
+.inv[data-tpl='minimal-ivory'] .inv-cover__names > span {
+  display: inline;
+}
+.inv[data-tpl='minimal-ivory'] .inv-cover__names .inv-amp {
+  font-size: 1em;
+  color: var(--c-primary);
+  padding: 0 0.18em;
+}
+.inv[data-tpl='minimal-ivory'] .inv-cover__eyebrow {
+  letter-spacing: 0.4em;
+  color: #6f6a5c;
+}
+
+/* Sage Fern Garden */
+.inv[data-tpl='garden-floral'] .inv-cover__names {
+  font-family: var(--f-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 3.3em;
+  line-height: 0.98;
+}
+.inv[data-tpl='garden-floral'] .inv-cover__names .inv-amp {
+  font-size: 0.42em;
+  font-style: italic;
+  line-height: 1.6;
+}
+.inv[data-tpl='garden-floral'] .inv-cover__eyebrow {
+  letter-spacing: 0.42em;
+  color: var(--c-primary);
+}
+.inv[data-tpl='garden-floral'] .inv-cover__date {
+  color: var(--c-accent);
+}
+.inv[data-tpl='garden-floral'] .inv-cover__frame {
+  padding-block: 120px;
+}
+
+/* Photo Story */
+.inv[data-tpl='modern-editorial'] .inv-cover__paint {
+  filter: grayscale(1) sepia(0.28) brightness(0.92) contrast(0.92) blur(1.5px);
+  transform: scale(1.04);
+}
+.inv[data-tpl='modern-editorial'] .inv-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, rgba(30, 26, 22, 0.25), rgba(30, 26, 22, 0.05) 40%, rgba(30, 26, 22, 0.55));
+  pointer-events: none;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__photo::after {
+  background: linear-gradient(180deg, rgba(30, 26, 22, 0.3), rgba(30, 26, 22, 0.1) 40%, rgba(30, 26, 22, 0.6));
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__photo img {
+  filter: saturate(0.85);
+}
+.inv[data-tpl='modern-editorial'] .inv-cover {
+  color: #fff;
+  --c-primary: #fff;
+  --c-muted: rgba(255, 255, 255, 0.82);
+  --c-accent: rgba(255, 255, 255, 0.8);
+  --c-line: rgba(255, 255, 255, 0.4);
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__frame {
+  place-items: end center;
+  padding-bottom: 64px;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__names {
+  font-size: 4.6em;
+  line-height: 0.9;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__names .inv-amp {
+  font-size: 0.42em;
+  line-height: 1.2;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__eyebrow,
+.inv[data-tpl='modern-editorial'] .inv-cover__date {
+  font-family: var(--f-body);
+  letter-spacing: 0.28em;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover .inv-btn {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.7);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+
+/* Sage & Ivory Arch */
+.inv[data-tpl='islamic-classic'] .inv-cover {
+  background-color: #6f816b;
+  background-image: radial-gradient(ellipse at 50% 30%, #7d8f77, #5f7160 80%);
+}
+.inv[data-tpl='islamic-classic'] .inv-cover__body {
+  padding: 88px 26px 60px;
+  max-width: 330px;
+  margin: 0 auto;
+}
+.inv[data-tpl='islamic-classic'] .inv-cover__bismillah {
+  font-size: 1.9em;
+  color: var(--c-accent);
+}
+.inv[data-tpl='islamic-classic'] .inv-cover__names {
+  font-size: 3.2em;
+}
+
+/* Blush Engraving — rose-tinted monochrome prints */
+
+.inv[data-tpl='vintage-rose'] .inv-sec--alt,
+.inv[data-tpl='royal-navy'] .inv-sec--alt {
+  background: var(--c-surface);
+}
+.inv[data-tpl='vintage-rose'] .inv-cover__frame {
+  padding-block: 150px;
+}
+.inv[data-tpl='vintage-rose'] .inv-cover__names {
+  font-size: 3.3em;
+}
+.inv[data-tpl='vintage-rose'] .inv-cover__date > span:nth-child(2) {
+  border: 1px solid var(--c-accent);
+  border-radius: 999px;
+  padding: 0.35em 0.45em;
+  margin: 0 0.6em;
+}
+
+/* Wildflower Meadow */
+.inv[data-tpl='watercolor-blush'] .inv-cover__frame {
+  padding-block: 150px;
+}
+.inv[data-tpl='watercolor-blush'] .inv-cover__names > span:not(.inv-amp) {
+  font-family: var(--f-display);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.6em;
+  line-height: 1.25;
+}
+.inv[data-tpl='watercolor-blush'] .inv-cover__names .inv-amp {
+  font-size: 0.42em;
+  color: var(--c-accent);
+}
+.inv[data-tpl='watercolor-blush'] .inv-cover__eyebrow,
+.inv[data-tpl='watercolor-blush'] .inv-cover__date {
+  color: var(--c-accent);
+  font-weight: 600;
+}
+.inv[data-tpl='watercolor-blush'] .inv-mono svg {
+  width: 120px;
+  height: 90px;
+}
+.inv[data-tpl='watercolor-blush'] .inv-sec--alt {
+  background: var(--c-surface);
+}
+
+/* Lace Garden */
+.inv[data-tpl='royal-navy'] .inv-cover {
+  background-color: #2f3a2b;
+}
+.inv[data-tpl='royal-navy'] .inv-cover__body {
+  padding: 92px 34px 86px;
+  max-width: 320px;
+  margin: 0 auto;
+}
+.inv[data-tpl='royal-navy'] .inv-cover__names {
+  font-size: 3.3em;
+}
+.inv[data-tpl='royal-navy'] .inv-cover__names .inv-amp {
+  font-family: var(--f-body);
+  font-style: italic;
+  font-size: 0.32em;
+}
+
+/* Peony & Hydrangea */
+.inv[data-tpl='peony-pill'] .inv-cover__body {
+  padding: 96px 30px 90px;
+  max-width: 300px;
+  margin: 0 auto;
+}
+.inv[data-tpl='peony-pill'] .inv-cover__names {
+  font-family: var(--f-display);
+  font-size: 2.6em;
+  letter-spacing: 0.12em;
+  line-height: 1.05;
+}
+.inv[data-tpl='peony-pill'] .inv-cover__names .inv-amp {
+  font-size: 0.5em;
+  letter-spacing: 0;
+}
+.inv[data-tpl='peony-pill'] .inv-cover__date {
+  font-weight: 600;
+}
+
+/* Songket Rose */
+.inv[data-tpl='malay-traditional'] .inv-cover__body {
+  padding: 50px 24px;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+/* v3 fixes ------------------------------------------------------------- */
+/* Content wrappers must not isolate the paintings from the paper */
+.inv-inner {
+  z-index: auto;
+}
+.inv-cover__frame {
+  z-index: auto;
+}
+.inv-cover__body {
+  z-index: 1;
+}
+
+/* Photo Story: centred, handwritten, light on the photo */
+.inv[data-tpl='modern-editorial'] .inv-cover {
+  place-items: end center;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__body {
+  text-align: center;
+  z-index: 1;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__names {
+  font-family: var(--f-script);
+  color: #fff;
+  letter-spacing: 0;
+  font-size: 4.8em;
+  line-height: 0.85;
+  margin: 0.1em 0 0.15em;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__names .inv-amp {
+  font-family: var(--f-script);
+  font-style: normal;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.4em;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__eyebrow {
+  border: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 500;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__bigdate {
+  justify-content: center;
+  color: #fff;
+  font-family: var(--f-body);
+  font-size: 1.1em;
+  letter-spacing: 0.3em;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__bigdate span + span::before {
+  color: rgba(255, 255, 255, 0.7);
+}
+.inv[data-tpl='modern-editorial'] .inv-cover .inv-divider {
+  justify-content: center;
+  color: #fff;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover .inv-divider svg {
+  width: 150px;
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__paint {
+  filter: grayscale(1) sepia(0.3) brightness(1.05) contrast(0.85) blur(5px);
+  transform: scale(1.1);
+}
+.inv[data-tpl='modern-editorial'] .inv-cover__hijri,
+.inv[data-tpl='modern-editorial'] .inv-cover__guest {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Ivory & Gold: names stacked, sized to the frame */
+.inv[data-tpl='luxury-gold'] .inv-cover__names {
+  font-size: 3em;
+}
+.inv[data-tpl='luxury-gold'] .inv-cover__names > span:not(.inv-amp),
+.inv[data-tpl='luxury-gold'] .inv-cover__names .inv-amp {
+  display: block;
+}
+.inv[data-tpl='luxury-gold'] .inv-cover__names .inv-amp {
+  font-size: 0.45em;
+  line-height: 1.3;
+}
+
+/* Paintings print onto light paper: retire the old dark cover grounds */
+.inv[data-tpl='malay-traditional'] .inv-cover {
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+.inv[data-tpl='malay-traditional'] .inv-cover__names,
+.inv[data-tpl='malay-traditional'] .inv-cover .inv-mono {
+  color: var(--c-primary);
+}
+.inv[data-tpl='malay-traditional'] .inv-cover__eyebrow,
+.inv[data-tpl='malay-traditional'] .inv-cover__guest,
+.inv[data-tpl='malay-traditional'] .inv-cover__date,
+.inv[data-tpl='malay-traditional'] .inv-cover__hijri {
+  color: var(--c-text);
+}
+.inv[data-tpl='islamic-classic'] .inv-cover__frame,
+.inv[data-tpl='islamic-classic'] .inv-cover__pattern {
+  background: none;
+}
+.inv[data-tpl='vintage-rose'] .inv-cover {
+  background: var(--c-bg);
+}
+.inv[data-tpl='royal-navy'] .inv-cover {
+  background-image: none;
+}
+
+/* Cover paintings, photos and backdrops span the whole card, not the text box */
+.inv-cover > .inv-inner {
+  position: static;
+}
+
+/* Sage & Ivory Arch: text inside the ivory arch uses the card's ink */
+.inv[data-tpl='islamic-classic'] .inv-cover {
+  color: var(--c-text);
+  --c-muted: color-mix(in srgb, var(--c-text) 70%, var(--c-bg));
+}
+.inv[data-tpl='islamic-classic'] .inv-cover__eyebrow,
+.inv[data-tpl='islamic-classic'] .inv-cover__date,
+.inv[data-tpl='islamic-classic'] .inv-cover__hijri,
+.inv[data-tpl='islamic-classic'] .inv-cover__guest {
+  color: var(--c-text);
+}
+.inv[data-tpl='islamic-classic'] .inv-cover__names {
+  color: var(--c-primary);
+}

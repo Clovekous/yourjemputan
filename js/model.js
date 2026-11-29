@@ -12,6 +12,8 @@
   const { uid, clone } = SK.util;
 
   const SCHEMA_VERSION = 1;
+  /** Bumped when template designs change; older invitations adopt the new template colours & fonts once. */
+  const DESIGN_VERSION = 3;
 
   /** Reorderable invitation sections (cover is always first). */
   const SECTION_ORDER = ['intro', 'couple', 'event', 'countdown', 'schedule', 'gallery', 'location', 'rsvp', 'guestbook', 'contact', 'closing'];
@@ -123,6 +125,7 @@
         guestLabel: w['cover.guestLabel'],
         showDate: true,
         imageId: null,
+        logoId: null,
       },
       intro: {
         showBismillah: true,
@@ -271,6 +274,7 @@
     const content = sampleContent(lang);
     const p = {
       schemaVersion: SCHEMA_VERSION,
+      designVersion: DESIGN_VERSION,
       id: uid('inv'),
       code: designCode(),
       name: 'Sarah & Adam',
@@ -302,6 +306,12 @@
     p.schemaVersion = SCHEMA_VERSION;
     if (!p.code) p.code = designCode();
     p.theme = Object.assign({}, base.theme, p.theme || {});
+    if ((p.designVersion || 0) < DESIGN_VERSION) {
+      // Template designs were refreshed: adopt the new palette & fonts, keep motion choices.
+      const motion = p.theme.motion;
+      p.theme = Object.assign(clone(base.theme), motion ? { motion } : {});
+      p.designVersion = DESIGN_VERSION;
+    }
     p.music = Object.assign({}, base.music, p.music || {});
     p.content = p.content || {};
     Object.keys(base.content).forEach((k) => {
@@ -324,7 +334,7 @@
     const ids = [];
     if (!p || !p.content) return ids;
     const c = p.content;
-    [c.cover && c.cover.imageId, c.couple && c.couple.bridePhotoId, c.couple && c.couple.groomPhotoId, p.music && p.music.assetId].forEach(
+    [c.cover && c.cover.imageId, c.cover && c.cover.logoId, c.couple && c.couple.bridePhotoId, c.couple && c.couple.groomPhotoId, p.music && p.music.assetId].forEach(
       (x) => x && ids.push(x)
     );
     ((c.gallery && c.gallery.photos) || []).forEach((ph) => ph.assetId && ids.push(ph.assetId));

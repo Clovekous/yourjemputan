@@ -236,7 +236,25 @@
   }
   const divider = (x) => `<div class="inv-divider" aria-hidden="true">${x.tpl.ornaments.divider}</div>`;
   const head = (x, title) => (title ? `<h2 class="inv-h">${esc(title)}</h2>` : '') + divider(x);
+  /** Painted botanicals (public-domain plates in assets/art), placed by the base of the stem. */
+  function floraHTML(list, cls) {
+    if (!list || !list.length) return '';
+    const base = SK.ART_BASE || 'assets/art/';
+    return (
+      `<div class="inv-flora-layer ${cls || ''}" aria-hidden="true">` +
+      list
+        .map(
+          (it, i) =>
+            `<img class="inv-flora" src="${esc(base + it.img + '.webp')}" alt="" decoding="async"${cls === 'is-cover' ? '' : ' loading="lazy"'} style="--x:${+it.x}%;--y:${+it.y}%;--w:${+it.w}%;--max:${+(it.max || 300)}px;--r:${+(it.r || 0)}deg;--sx:${it.flip ? -1 : 1};--o:${it.o == null ? 1 : +it.o};--i:${i}">`
+        )
+        .join('') +
+      `</div>`
+    );
+  }
+  /** The couple's uploaded wedding logo, else the template's generated monogram. */
   function monogramHTML(x, cls) {
+    const logo = x.c.cover && asset(x.c.cover.logoId);
+    if (logo) return `<div class="inv-logo ${cls || ''}"><img src="${esc(logo)}" alt="" decoding="async"></div>`;
     if (!SK.Art || !x.tpl.monogram) return '';
     const [a, b] = couplePair(x.c);
     return `<div class="inv-mono ${cls || ''}" aria-hidden="true">${SK.Art.monogram(x.tpl.monogram, a.nick, b.nick)}</div>`;
@@ -263,7 +281,15 @@
     const h = c.details.showHijri ? hijri(c.details.date, lang) : '';
     const photoHTML = photo ? `<div class="inv-cover__photo"><img src="${esc(photo)}" alt="" decoding="async"></div>` : '';
     const corner = tpl.ornaments.corner;
-    const art = tpl.art && SK.Art ? `<div class="inv-art inv-art--${esc(tpl.art)}" aria-hidden="true">${SK.Art.cover(tpl.art, x.p.theme)}</div>` : '';
+    const art =
+      (tpl.art && SK.Art ? `<div class="inv-art inv-art--${esc(tpl.art)}" aria-hidden="true">${SK.Art.cover(tpl.art, x.p.theme)}</div>` : '') +
+      (tpl.coverBg && !(photo && tpl.coverPhoto === 'bleed')
+        ? `<div class="inv-cover__paint" aria-hidden="true" style="background-image:url('${esc((SK.ART_BASE || 'assets/art/') + tpl.coverBg + '.webp')}')"></div>`
+        : '') +
+      floraHTML(tpl.flora && tpl.flora.cover, 'is-cover');
+    const frame = tpl.frame
+      ? `<div class="inv-frame inv-frame--${esc(tpl.frame)}" aria-hidden="true">${tpl.frame === 'ornate' && SK.Art && SK.Art.frame ? SK.Art.frame('ornate') : ''}</div>`
+      : '';
     return (
       (tpl.coverPhoto === 'bleed' ? photoHTML : '') +
       `<div class="inv-cover__pattern" aria-hidden="true"></div>` +
@@ -271,9 +297,10 @@
       `<div class="inv-cover__frame">` +
       (corner ? ['tl', 'tr', 'bl', 'br'].map((k) => `<span class="inv-orn inv-orn--${k}" aria-hidden="true">${corner}</span>`).join('') : '') +
       `<div class="inv-cover__body">` +
+      frame +
       (tpl.coverPhoto === 'arch' ? photoHTML : '') +
       (c.intro.showBismillah ? `<p class="inv-cover__bismillah" lang="ar" dir="rtl">${BISMILLAH}</p>` : '') +
-      (photo ? '' : monogramHTML(x, 'inv-cover__mono')) +
+      (photo && !(c.cover.logoId && asset(c.cover.logoId)) ? '' : monogramHTML(x, 'inv-cover__mono')) +
       (cv.eyebrow ? `<p class="inv-cover__eyebrow">${esc(cv.eyebrow)}</p>` : '') +
       `<h1 class="inv-cover__names"><span>${esc(a.nick)}</span><span class="inv-amp">&amp;</span><span>${esc(b.nick)}</span></h1>` +
       (cv.showDate && d
@@ -554,10 +581,18 @@
       .filter(Boolean)
       .join(' ');
     const tag = opts.mode === 'editor' ? `<span class="inv-sec__outline" aria-hidden="true"></span><span class="inv-sec__tag" aria-hidden="true">${esc(SK.Model.SECTIONS[id].label)}</span>` : '';
+    const fl = x.tpl.flora;
     const sprig =
-      x.tpl.sprig && SK.Art && (alt || id === 'closing') && !(s.bgType === 'image' && bg)
+      (x.tpl.sprig && SK.Art && (alt || id === 'closing') && !(s.bgType === 'image' && bg)
         ? `<div class="inv-sprig${id === 'closing' ? ' inv-sprig--bl' : ''}" aria-hidden="true">${SK.Art.sprig(x.tpl.sprig)}</div>`
-        : '';
+        : '') +
+      (fl && id !== 'cover' && !(s.bgType === 'image' && bg)
+        ? id === 'closing'
+          ? floraHTML(fl.closing, 'is-sec')
+          : alt
+            ? floraHTML(fl.section, 'is-sec')
+            : ''
+        : '');
     return `<section class="${cls}" id="${x.idp}-${id}" data-sec="${id}" style="${styles.join(';')}">${bg}${sprig}${tag}<div class="inv-inner">${inner}</div></section>`;
   }
 
