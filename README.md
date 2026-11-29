@@ -49,7 +49,7 @@ css/templates.css    invitation base styles + one block per template
 js/app.js            utilities, toasts, dialogs, validators
 js/templates.js      template definitions (presentation only), fonts, palettes
 js/art.js            painted SVG artwork (florals, gold frames, lanterns)
-js/plans.js          packages: prices (BND/MYR) and features — edit prices here
+js/plans.js          packages: prices (BND) and features — edit prices here
 js/music.js          music library catalogue (30 entries; add `src` + licence to activate a track)
 js/home.js           home page
 js/model.js          invitation JSON shape, sample content, migrations, publish checks

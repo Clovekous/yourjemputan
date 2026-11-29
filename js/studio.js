@@ -168,6 +168,31 @@
   }
 
   /* ======================================================================
+     Package locks
+     ====================================================================== */
+  const allowed = (feature) => SK.Plans.has(S.project.plan, feature);
+  const secAllowed = (id) => SK.Plans.sectionAllowed(S.project.plan, id);
+  /** Upgrade prompt shown in place of a feature the package doesn't include. */
+  function lockHTML(feature) {
+    const pl = SK.Plans.minPlanFor(feature);
+    if (!pl) return '';
+    return (
+      `<div class="fld-note fld-note--lock"><i data-lucide="lock" aria-hidden="true"></i><div>` +
+      `<strong>${esc(SK.Plans.featureLabel(feature))}</strong> is included in the ${esc(pl.name)} package${pl.id === 'gold' ? '' : ' and above'}.` +
+      `<button type="button" class="sk-btn sk-btn--sm sk-btn--primary" data-action="upgrade" data-arg="${pl.id}"><i data-lucide="sparkles" aria-hidden="true"></i>Upgrade to ${esc(pl.name)} · ${esc(SK.Plans.price(pl.id))}</button>` +
+      `</div></div>`
+    );
+  }
+  function upgradeTo(planId) {
+    const pl = SK.Plans.get(planId);
+    if (!pl) return;
+    mutate((p) => {
+      p.plan = planId;
+    });
+    UI.toast(`Package changed to ${pl.name}. You pay when you publish.`, { type: 'success' });
+  }
+
+  /* ======================================================================
      Rendering
      ====================================================================== */
   function renderAll() {
@@ -217,12 +242,16 @@
       p.order
         .map((id) => {
           const m = Model.SECTIONS[id];
-          const vis = p.sections[id].visible;
+          const locked = !secAllowed(id);
+          const vis = p.sections[id].visible && !locked;
+          const need = locked ? SK.Plans.minPlanFor(SK.Plans.sectionFeature(id)) : null;
           return (
-            `<li class="pl__sec${vis ? '' : ' is-hidden'}" data-id="${id}">` +
+            `<li class="pl__sec${vis ? '' : ' is-hidden'}${locked ? ' is-locked' : ''}" data-id="${id}">` +
             `<button type="button" class="pl__handle" data-handle aria-label="Reorder ${esc(m.label)} — press arrow up or down" title="Drag to reorder"><i data-lucide="grip-vertical" aria-hidden="true"></i></button>` +
-            item(id, m) +
-            `<button type="button" class="pl__eye" data-vis="${id}" aria-pressed="${vis}" aria-label="${vis ? 'Hide' : 'Show'} ${esc(m.label)}" title="${vis ? 'Hide section' : 'Show section'}"><i data-lucide="${vis ? 'eye' : 'eye-off'}" aria-hidden="true"></i></button>` +
+            item(id, m, locked ? `<span class="pl__pkg">${esc(need ? need.name : '')}</span>` : '') +
+            (locked
+              ? `<button type="button" class="pl__eye" data-locked="${id}" aria-label="${esc(m.label)} needs the ${esc(need ? need.name : '')} package" title="Needs ${esc(need ? need.name : '')}"><i data-lucide="lock" aria-hidden="true"></i></button>`
+              : `<button type="button" class="pl__eye" data-vis="${id}" aria-pressed="${vis}" aria-label="${vis ? 'Hide' : 'Show'} ${esc(m.label)}" title="${vis ? 'Hide section' : 'Show section'}"><i data-lucide="${vis ? 'eye' : 'eye-off'}" aria-hidden="true"></i></button>`) +
             `</li>`
           );
         })
@@ -243,15 +272,16 @@
     const id = S.selected;
     const sec = isSection(id);
     const meta = sec ? Model.SECTIONS[id] : SETUP[id];
-    const vis = sec && S.project.sections[id].visible;
+    const locked = sec && !secAllowed(id);
+    const vis = sec && S.project.sections[id].visible && !locked;
     const groups = sec && S.tab === 'style' ? styleSchema(id) : contentSchema(id);
     S.listDefs = {};
-    const sub = sec ? (id === 'cover' ? 'First screen guests see' : vis ? 'Visible on the invitation' : 'Hidden from the invitation') : meta.sub;
+    const sub = sec ? (id === 'cover' ? 'First screen guests see' : locked ? 'Not in your package' : vis ? 'Visible on the invitation' : 'Hidden from the invitation') : meta.sub;
     el.right.innerHTML =
       `<div class="pr__head"><span class="pr__icon"><i data-lucide="${meta.icon}" aria-hidden="true"></i></span>` +
       `<div class="pr__titles"><h2 id="pr-title">${esc(meta.label)}</h2><p>${esc(sub)}</p></div>` +
       (sec && id !== 'cover'
-        ? `<span class="sk-switch" title="${vis ? 'Visible' : 'Hidden'}"><input type="checkbox" data-action-change="toggle-vis" ${vis ? 'checked' : ''} aria-label="Show ${esc(meta.label)} on the invitation"><span></span></span>`
+        ? `<span class="sk-switch" title="${locked ? 'Not in your package' : vis ? 'Visible' : 'Hidden'}"><input type="checkbox" data-action-change="toggle-vis" ${vis ? 'checked' : ''}${locked ? ' disabled' : ''} aria-label="Show ${esc(meta.label)} on the invitation"><span></span></span>`
         : '') +
       `</div>` +
       (sec
@@ -259,7 +289,9 @@
           `<button type="button" role="tab" data-tab="content" aria-selected="${S.tab === 'content'}"><i data-lucide="type" aria-hidden="true"></i>Content</button>` +
           `<button type="button" role="tab" data-tab="style" aria-selected="${S.tab === 'style'}"><i data-lucide="paintbrush" aria-hidden="true"></i>Style</button></div></div>`
         : '') +
-      `<div class="pr__body" role="${sec ? 'tabpanel' : 'region'}" aria-labelledby="pr-title">${groups.map(groupHTML).join('')}</div>`;
+      `<div class="pr__body" role="${sec ? 'tabpanel' : 'region'}" aria-labelledby="pr-title">${
+        locked ? `<div class="fg">${lockHTML(SK.Plans.sectionFeature(id))}<p class="fg__desc" style="margin-top:8px">You can still prepare this section; guests only see it on the right package.</p></div>` : ''
+      }${groups.map(groupHTML).join('')}</div>`;
     icons();
     mountThumbs(el.right);
     if (S.selected === 'music') {
@@ -275,6 +307,7 @@
 
   function groupHTML(g) {
     if (g.showIf && !g.showIf(S.project)) return '';
+    if (g.feature && !allowed(g.feature)) return `<fieldset class="fg">${g.title ? `<legend>${esc(g.title)}</legend>` : ''}${lockHTML(g.feature)}</fieldset>`;
     const inner = g.fields.map(fieldHTML).join('');
     if (!inner.trim()) return '';
     return `<fieldset class="fg">${g.title ? `<legend>${esc(g.title)}</legend>` : ''}${g.desc ? `<p class="fg__desc">${esc(g.desc)}</p>` : ''}${inner}</fieldset>`;
@@ -296,6 +329,7 @@
 
   function fieldHTML(f) {
     if (f.showIf && !f.showIf(S.project)) return '';
+    if (f.feature && !allowed(f.feature)) return f.lockNote === false ? '' : lockHTML(f.feature);
     const p = S.project;
     const v = f.path ? getPath(p, f.path) : undefined;
     const id = f.path ? fid(f.path) : uid('f');
@@ -860,7 +894,7 @@
             fields: [
               { type: 'text', path: 'content.countdown.heading', label: 'Heading', max: 60 },
               { type: 'text', path: 'content.countdown.note', label: 'Message below timer', max: 100 },
-              { type: 'toggle', path: 'content.countdown.showCalendar', label: 'Show “Add to calendar” buttons', hint: 'Google Calendar link and an .ics file for Apple & Outlook.' },
+              { type: 'toggle', feature: 'calendar', path: 'content.countdown.showCalendar', label: 'Show “Add to calendar” buttons', hint: 'Google Calendar link and an .ics file for Apple & Outlook.' },
               {
                 type: 'note',
                 html: `Counting down to <strong>${esc(Invitation.fmtDate(p.content.details.date, 'en'))}${p.content.details.time ? ', ' + esc(Invitation.fmtTime(p.content.details.time, 'en')) : ''}</strong>.<br>${goBtn('details', 'Change date & time')}`,
@@ -1045,24 +1079,20 @@
           {
             title: 'Opening & motion',
             fields: [
-              { type: 'select', path: 'theme.opening', label: 'Opening sequence', options: Templates.OPENINGS, hint: 'Guests first see the monogram, names, date and their own name, then tap the open button.' },
-              { type: 'toggle', path: 'theme.motion.enabled', label: 'Animations', rerender: true, hint: 'Turn off for a still, classic card. Reduced-motion settings are always respected.' },
+              { type: 'select', feature: 'effects', path: 'theme.opening', label: 'Opening sequence', options: Templates.OPENINGS, hint: 'Guests first see the monogram, names, date and their own name, then tap the open button.' },
+              { type: 'toggle', feature: 'effects', lockNote: false, path: 'theme.motion.enabled', label: 'Animations', rerender: true, hint: 'Turn off for a still, classic card. Reduced-motion settings are always respected.' },
               {
-                type: 'row', showIf: (pp) => pp.theme.motion && pp.theme.motion.enabled !== false,
+                type: 'row', feature: 'effects', lockNote: false, showIf: (pp) => pp.theme.motion && pp.theme.motion.enabled !== false,
                 fields: [
                   { type: 'select', path: 'theme.motion.speed', label: 'Speed', options: Templates.SPEEDS },
                   { type: 'select', path: 'theme.motion.intensity', label: 'Intensity', options: Templates.INTENSITIES },
                 ],
               },
-              { type: 'custom', html: animAllHTML, showIf: (pp) => pp.theme.motion && pp.theme.motion.enabled !== false },
-              { type: 'select', path: 'theme.effect', label: 'Decorative particles', options: Templates.EFFECTS },
+              { type: 'custom', feature: 'effects', lockNote: false, html: animAllHTML, showIf: (pp) => pp.theme.motion && pp.theme.motion.enabled !== false },
+              { type: 'select', feature: 'effects', lockNote: false, path: 'theme.effect', label: 'Decorative particles', options: Templates.EFFECTS },
               { type: 'toggle', path: 'theme.decor', label: 'Decorative animations', hint: 'Foil shimmer, the opening button’s glow and other gentle accents.' },
               { type: 'toggle', path: 'theme.foil', label: 'Gold foil names', hint: 'Shimmering gold lettering for the couple’s names.' },
               { type: 'toggle', path: 'theme.paper', label: 'Paper texture', hint: 'A soft printed-paper grain over the whole card.' },
-              {
-                type: 'note', showIf: (pp) => pp.plan === 'bronze', icon: 'sparkles',
-                html: 'Opening sequences, animations and particles are part of the Silver and Gold packages.',
-              },
             ],
           },
           {
@@ -1074,10 +1104,10 @@
 
       case 'music':
         return [
-          { title: 'Background music', fields: [{ type: 'custom', html: musicModeHTML }] },
+          { title: 'Background music', feature: 'song', fields: [{ type: 'custom', html: musicModeHTML }] },
           {
             title: 'Music library',
-            showIf: (pp) => pp.music.enabled && pp.music.source !== 'upload',
+            showIf: (pp) => allowed('song') && pp.music.enabled && pp.music.source !== 'upload',
             fields: [
               { type: 'custom', html: musicLibraryHTML },
               {
@@ -1086,10 +1116,10 @@
               },
             ],
           },
-          { title: 'Your audio', showIf: (pp) => pp.music.enabled && pp.music.source === 'upload', fields: [{ type: 'audio' }] },
+          { title: 'Your audio', showIf: (pp) => allowed('song') && pp.music.enabled && pp.music.source === 'upload', fields: [{ type: 'audio' }] },
           {
             title: 'Playback',
-            showIf: (pp) => pp.music.enabled,
+            showIf: (pp) => allowed('song') && pp.music.enabled,
             fields: [
               { type: 'custom', html: playerHTML },
               { type: 'range', path: 'music.volume', label: 'Volume', min: 0.1, max: 1, step: 0.05, fmt: 'pct' },
@@ -1149,6 +1179,7 @@
       },
       {
         title: 'Entrance animation',
+        feature: 'effects',
         fields: [
           { type: 'select', path: `${base}.animation`, label: 'Animation', options: Templates.ANIMATIONS },
           { type: 'actions', buttons: [{ action: 'replay', icon: 'play', label: 'Preview animation' }] },
@@ -1264,11 +1295,25 @@
      Section operations
      ====================================================================== */
   function toggleVisibility(id) {
+    if (!secAllowed(id)) return upgradePrompt(id);
     mutate((p) => {
       p.sections[id].visible = !p.sections[id].visible;
     });
     const m = Model.SECTIONS[id];
     UI.toast(`${m.label} ${S.project.sections[id].visible ? 'shown' : 'hidden'}.`, { type: 'info', actionLabel: 'Undo', onAction: undo, duration: 2800 });
+  }
+
+  /** A locked section was clicked: offer the package that includes it. */
+  async function upgradePrompt(id) {
+    const feature = SK.Plans.sectionFeature(id);
+    const pl = SK.Plans.minPlanFor(feature);
+    if (!pl) return;
+    const ok = await UI.confirm({
+      title: `Upgrade to ${pl.name}?`,
+      message: `${SK.Plans.featureLabel(feature)} is included in the ${pl.name} package (${SK.Plans.price(pl.id)}). You only pay when you publish.`,
+      confirmText: `Upgrade to ${pl.name}`,
+    });
+    if (ok) upgradeTo(pl.id);
   }
 
   function moveSection(id, dir) {
@@ -1515,7 +1560,7 @@
     }
     if (t.type === 'radio' && !t.checked) return;
     const value = readValue(t);
-    const isVis = /^sections\.\w+\.visible$/.test(path);
+    const isVis = /^sections\.\w+\.visible$/.test(path) || path === 'plan';
     commit(path, value, { coalesce: false, left: isVis, panel: !!t.dataset.rerender || isVis });
     if (t.tagName === 'SELECT' && t.classList.contains('sk-select') && /Font$/.test(path)) t.style.fontFamily = Templates.fontStack(value);
     if (/\.style\.animation$/.test(path)) setTimeout(() => Invitation.replay(el.screen, S.selected), 60);
@@ -1564,6 +1609,9 @@
     switch (action) {
       case 'go':
         select(arg);
+        return;
+      case 'upgrade':
+        upgradeTo(arg);
         return;
       case 'img-pick':
       case 'gal-pick':
@@ -2397,6 +2445,8 @@
     el.left.addEventListener('click', (e) => {
       const vis = e.target.closest('[data-vis]');
       if (vis) return toggleVisibility(vis.dataset.vis);
+      const lk = e.target.closest('[data-locked]');
+      if (lk) return upgradePrompt(lk.dataset.locked);
       const s = e.target.closest('[data-select]');
       if (s) {
         select(s.dataset.select);

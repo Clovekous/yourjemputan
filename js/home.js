@@ -12,13 +12,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-  const CUR_KEY = 'serikad:v1:currency';
-  let currency = Plans.DEFAULT_CURRENCY;
-  try {
-    currency = localStorage.getItem(CUR_KEY) || currency;
-  } catch (e) {
-    /* storage blocked */
-  }
+  const currency = Plans.DEFAULT_CURRENCY;
 
   /* One sample couple for every preview on this page. */
   const BASE = Model.newProject('luxury-gold', 'ms');
@@ -106,7 +100,6 @@
       );
     }).join('');
     $$('[data-price]').forEach((el) => (el.textContent = Plans.price(el.dataset.price, currency)));
-    $$('[data-cur]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cur === currency)));
     icons();
   }
 
@@ -168,16 +161,6 @@
       if (t) return openPv({ tpl: t.dataset.previewTpl });
       const p = e.target.closest('[data-preview-plan]');
       if (p) return openPv({ plan: p.dataset.previewPlan });
-      const cur = e.target.closest('[data-cur]');
-      if (cur) {
-        currency = cur.dataset.cur;
-        try {
-          localStorage.setItem(CUR_KEY, currency);
-        } catch (err) {
-          /* storage blocked */
-        }
-        renderPlans();
-      }
     });
     $('#pv-close').addEventListener('click', closePv);
     $('#pv').addEventListener('mousedown', (e) => {

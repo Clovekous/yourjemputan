@@ -267,7 +267,7 @@
             `<span role="cell" data-l="Design ID"><button type="button" class="adm-code" data-act="copy" data-code="${esc(r.code)}" title="Copy ID">${esc(r.code || '—')}</button></span>` +
             `<span role="cell" data-l="Couple"><strong>${esc(r.couple || r.name || 'Untitled')}</strong><small>${esc(tpl.name)} · wedding ${esc(r.weddingDate ? r.weddingDate.split('-').reverse().join('/') : '—')}</small></span>` +
             `<span role="cell" data-l="Customer"><strong>${user ? '@' + esc(user) : '<em>no username</em>'}</strong><small>${esc(r.ownerEmail || '')}</small></span>` +
-            `<span role="cell" data-l="Package">${plan ? `<strong>${esc(plan.name)}</strong><small>${esc(Plans.price(plan.id, 'BND'))} · ${esc(Plans.price(plan.id, 'MYR'))}</small>` : '<span class="adm-muted">None chosen</span>'}</span>` +
+            `<span role="cell" data-l="Package">${plan ? `<strong>${esc(plan.name)}</strong><small>${esc(Plans.price(plan.id))}</small>` : '<span class="adm-muted">None chosen</span>'}</span>` +
             `<span role="cell" data-l="Status">${statusChip(r)}<small>${
               r.status === 'active' ? 'until ' + esc(fmtDate(exp)) : r.status === 'expired' ? 'ended ' + esc(fmtDate(exp)) : r.publishedAt ? 'submitted ' + esc(fmtDate(r.publishedAt)) : 'edited ' + esc(fmtDate(r.updatedAt))
             }</small></span>` +

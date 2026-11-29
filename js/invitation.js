@@ -1046,6 +1046,8 @@
       st.seen = new Set();
       st.opened = false;
     }
+    // Packages: features outside the invitation's package never render.
+    if (SK.Plans && SK.Plans.enforce) project = SK.Plans.enforce(project);
     st.project = project;
     st.opts = opts;
     st.scroller = opts.scrollRoot === undefined ? root : opts.scrollRoot;

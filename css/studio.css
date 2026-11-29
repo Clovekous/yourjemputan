@@ -611,6 +611,27 @@ body.studio-body {
 .fld-note--backend .lucide {
   color: var(--ui-info);
 }
+.fld-note--lock {
+  background: #f7f1e3;
+  border: 1px dashed var(--ui-gold-deep);
+}
+.fld-note--lock .sk-btn {
+  display: inline-flex;
+  margin-top: 8px;
+}
+.pl__sec.is-locked .pl__item {
+  opacity: 0.6;
+}
+.pl__pkg {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f5f0e6;
+  color: var(--ui-gold-deep);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
 .fld-actions {
   display: flex;
   flex-wrap: wrap;

@@ -11,7 +11,6 @@
 
   const CURRENCIES = {
     BND: { code: 'BND', label: 'B$ BND', format: (n) => 'B$' + n },
-    MYR: { code: 'MYR', label: 'RM MYR', format: (n) => 'RM' + n },
   };
   const DEFAULT_CURRENCY = 'BND';
 
@@ -47,21 +46,21 @@
     {
       id: 'bronze',
       name: 'Bronze',
-      price: { BND: 15, MYR: 30 },
+      price: { BND: 15 },
       blurb: 'The essentials for a simple, elegant invitation.',
       features: ['calendar', 'contacts', 'countdown', 'navigation', 'song'],
     },
     {
       id: 'silver',
       name: 'Silver',
-      price: { BND: 20, MYR: 40 },
+      price: { BND: 20 },
       blurb: 'Collect RSVPs and wishes from every guest.',
       features: ['calendar', 'contacts', 'countdown', 'navigation', 'song', 'effects', 'attendance', 'wishes'],
     },
     {
       id: 'gold',
       name: 'Gold',
-      price: { BND: 30, MYR: 60 },
+      price: { BND: 30 },
       blurb: 'Everything, including your photo gallery.',
       popular: true,
       features: FEATURES.map((f) => f.id),
@@ -80,27 +79,56 @@
     const c = CURRENCIES[currency] || CURRENCIES[DEFAULT_CURRENCY];
     return p ? c.format(p.price[c.code]) : '';
   }
-  /** Show an invitation as the given package would: hide sections and effects it doesn't include. */
+  /** Sections that belong to a package feature (sections not listed are always included). */
+  const SECTION_FEATURE = {
+    rsvp: 'attendance',
+    guestbook: 'wishes',
+    gallery: 'gallery',
+    countdown: 'countdown',
+    contact: 'contacts',
+    location: 'navigation',
+  };
+  const sectionFeature = (sectionId) => SECTION_FEATURE[sectionId] || null;
+  /** Is this section part of the package? (true when no package is chosen yet.) */
+  function sectionAllowed(planId, sectionId) {
+    const f = sectionFeature(sectionId);
+    return !f || has(planId, f);
+  }
+  /** The cheapest package that includes a feature. */
+  function minPlanFor(featureId) {
+    return PLANS.find((p) => p.features.includes(featureId)) || null;
+  }
+  function featureLabel(featureId) {
+    const f = FEATURES.find((x) => x.id === featureId);
+    return f ? f.label : featureId;
+  }
+
+  /** Show an invitation as the given package would: hide sections and effects it doesn't include. Mutates `project`. */
   function applyToProject(project, planId) {
-    const off = (sec) => project.sections[sec] && (project.sections[sec].visible = false);
-    if (!has(planId, 'attendance')) off('rsvp');
-    if (!has(planId, 'wishes')) off('guestbook');
-    if (!has(planId, 'gallery')) off('gallery');
-    if (!has(planId, 'countdown')) off('countdown');
-    if (!has(planId, 'contacts')) off('contact');
-    if (!has(planId, 'navigation')) off('location');
-    if (!has(planId, 'song')) project.music.enabled = false;
-    if (!has(planId, 'calendar')) project.content.countdown.showCalendar = false;
+    if (!get(planId)) return project;
+    Object.keys(SECTION_FEATURE).forEach((sec) => {
+      if (!sectionAllowed(planId, sec) && project.sections[sec]) project.sections[sec].visible = false;
+    });
+    if (!has(planId, 'song') && project.music) project.music.enabled = false;
+    if (!has(planId, 'calendar') && project.content && project.content.countdown) project.content.countdown.showCalendar = false;
     if (!has(planId, 'effects')) {
-      Object.values(project.sections).forEach((s) => (s.style.animation = 'none'));
+      Object.values(project.sections).forEach((s) => s.style && (s.style.animation = 'none'));
       project.theme.effect = 'none';
       project.theme.opening = 'none';
+      project.theme.motion = Object.assign({}, project.theme.motion, { enabled: false });
     }
     return project;
   }
 
+  /** A copy of the project limited to its own package (the original is untouched). */
+  function enforce(project) {
+    const plan = project && get(project.plan);
+    if (!plan || FEATURES.every((f) => plan.features.includes(f.id))) return project;
+    return applyToProject(SK.util.clone(project), plan.id);
+  }
+
   /** WhatsApp link that sends the design ID to the admin for payment. */
-  function paymentLink(project, { username = '', currency = DEFAULT_CURRENCY } = {}) {
+  function paymentLink(project, { username = '' } = {}) {
     const num = String(PAYMENT.adminWhatsApp || '').replace(/[^\d]/g, '');
     if (!num) return '';
     const plan = get(project.plan);
@@ -112,7 +140,7 @@
       ``,
       `Kod reka bentuk: ${project.code}`,
       username ? `Username: @${username}` : '',
-      `Pakej: ${plan ? `${plan.name} (${price(plan.id, currency)})` : 'Belum dipilih'}`,
+      `Pakej: ${plan ? `${plan.name} (${price(plan.id)})` : 'Belum dipilih'}`,
       `Pasangan: ${couple}`,
       `Tarikh majlis: ${date}`,
     ]
@@ -129,5 +157,8 @@
     if (s.businessName) PAYMENT.businessName = String(s.businessName).slice(0, 60);
   }
 
-  SK.Plans = { CURRENCIES, DEFAULT_CURRENCY, FEATURES, PLANS, PAYMENT, get, has, price, applyToProject, paymentLink, applySettings };
+  SK.Plans = {
+    CURRENCIES, DEFAULT_CURRENCY, FEATURES, PLANS, PAYMENT, SECTION_FEATURE,
+    get, has, price, sectionFeature, sectionAllowed, minPlanFor, featureLabel, applyToProject, enforce, paymentLink, applySettings,
+  };
 })();
