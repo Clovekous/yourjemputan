@@ -762,3 +762,125 @@ button {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ==========================================================================
+   Premium layer — refined ivory, ink & champagne-gold finish shared by the
+   studio, admin and dialogs. Overrides the base tokens above.
+   ========================================================================== */
+:root {
+  --ui-bg: #f7f4ee;
+  --ui-canvas: #eeeae2;
+  --ui-panel: #fffefb;
+  --ui-line: #ece6db;
+  --ui-line-2: #ddd4c4;
+  --ui-ink: #17140f;
+  --ui-ink-2: #4a4339;
+  --ui-muted: #8a8172;
+  --ui-gold: #b08d57;
+  --ui-gold-deep: #8a6a3b;
+  --ui-gold-soft: #f6efe2;
+  --ui-gold-line: #e6d6b8;
+  --ui-foil: linear-gradient(135deg, #d8b97f 0%, #b08d57 42%, #8a6a3b 100%);
+  --ui-focus: 0 0 0 3px rgba(176, 141, 87, 0.28);
+  --ui-shadow-sm: 0 1px 2px rgba(30, 22, 10, 0.05);
+  --ui-shadow: 0 1px 2px rgba(30, 22, 10, 0.04), 0 10px 30px -14px rgba(30, 22, 10, 0.18);
+  --ui-shadow-lg: 0 40px 90px -36px rgba(30, 22, 10, 0.42);
+  --r-sm: 9px;
+  --r: 12px;
+  --r-lg: 18px;
+}
+::selection {
+  background: #ecdcbc;
+  color: var(--ui-ink);
+}
+.sk-brand {
+  letter-spacing: 0;
+}
+.sk-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border-color: var(--ui-line-2);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  box-shadow: var(--ui-shadow-sm);
+}
+.sk-btn:hover {
+  background: #fbf8f2;
+  border-color: #cbbda4;
+}
+.sk-btn--sm {
+  height: 32px;
+  padding: 0 12px;
+}
+.sk-btn--primary {
+  background: var(--ui-ink);
+  border-color: var(--ui-ink);
+  box-shadow: 0 6px 16px -8px rgba(23, 20, 15, 0.5);
+}
+.sk-btn--primary:hover {
+  background: #2c2720;
+  border-color: #2c2720;
+}
+.sk-btn--gold {
+  background: var(--ui-foil);
+  border-color: transparent;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(80, 55, 20, 0.25);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 8px 20px -10px rgba(138, 106, 59, 0.7);
+}
+.sk-btn--gold:hover {
+  background: linear-gradient(135deg, #cfae72 0%, #a5824d 42%, #7c5e33 100%);
+  border-color: transparent;
+}
+.sk-btn--ghost {
+  box-shadow: none;
+}
+.sk-btn--danger {
+  box-shadow: 0 8px 18px -10px rgba(176, 63, 44, 0.7);
+}
+.sk-icon-btn {
+  border-radius: 999px;
+}
+.sk-modal {
+  border-radius: 22px;
+  box-shadow: var(--ui-shadow-lg);
+}
+.sk-modal__head h2 {
+  font-family: var(--f-brand);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.sk-input,
+.sk-select,
+.sk-textarea {
+  min-height: 40px;
+  border-color: var(--ui-line-2);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(30, 22, 10, 0.02) inset;
+}
+.sk-input::placeholder,
+.sk-textarea::placeholder {
+  color: #b3a998;
+}
+.sk-switch span {
+  background: #dcd4c6;
+}
+.sk-switch input:checked + span {
+  background: var(--ui-foil);
+}
+.sk-seg {
+  border-radius: 999px;
+  background: #f1ece3;
+  border-color: transparent;
+}
+.sk-seg label,
+.sk-seg button {
+  border-radius: 999px;
+}
+.sk-badge--gold {
+  background: var(--ui-gold-soft);
+  color: var(--ui-gold-deep);
+}

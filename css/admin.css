@@ -347,3 +347,60 @@ body.adm {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Delete invitation */
+.adm-del {
+  color: var(--ui-muted);
+}
+.adm-del:hover {
+  color: var(--ui-danger);
+  background: #fbeeee;
+}
+.adm-warn {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: #fbeeee;
+  color: #7a2323;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* Premium layer */
+.adm-head h1 {
+  font-weight: 600;
+  font-size: 44px;
+  letter-spacing: -0.01em;
+}
+.adm-stat {
+  padding: 18px 20px;
+  border-radius: 18px;
+  box-shadow: var(--ui-shadow-sm);
+}
+.adm-stat .lucide {
+  box-sizing: content-box;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--ui-gold-soft);
+  box-shadow: 0 0 0 1px var(--ui-gold-line) inset;
+  width: 18px;
+  height: 18px;
+}
+.adm-stat strong {
+  font: 600 28px/1.1 var(--f-brand);
+}
+.adm-table {
+  border-radius: 20px;
+  box-shadow: var(--ui-shadow);
+}
+.adm-row--head {
+  background: #f8f4ec;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.adm-row:not(.adm-row--head):hover {
+  background: #fdfaf4;
+}

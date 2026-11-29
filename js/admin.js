@@ -262,6 +262,9 @@
           if (r.status === 'expired') actions.push(`<button type="button" class="sk-btn sk-btn--sm sk-btn--gold" data-act="activate" data-id="${r.id}"><i data-lucide="calendar-plus" aria-hidden="true"></i>Extend</button>`);
           if (r.status !== 'draft') actions.push(`<a class="sk-icon-btn sk-icon-btn--sm" href="invitation.html?id=${encodeURIComponent(r.id)}" target="_blank" rel="noopener" aria-label="Preview ${esc(r.couple || r.name)}" title="Preview"><i data-lucide="external-link" aria-hidden="true"></i></a>`);
           else actions.push(`<span class="adm-muted">Not submitted</span>`);
+          actions.push(
+            `<button type="button" class="sk-icon-btn sk-icon-btn--sm adm-del" data-act="remove" data-id="${r.id}" aria-label="Delete ${esc(r.code || r.couple || r.name || 'invitation')}" title="Delete invitation"><i data-lucide="trash-2" aria-hidden="true"></i></button>`
+          );
           return (
             `<div class="adm-row" role="row">` +
             `<span role="cell" data-l="Design ID"><button type="button" class="adm-code" data-act="copy" data-code="${esc(r.code)}" title="Copy ID">${esc(r.code || '—')}</button></span>` +
@@ -339,6 +342,36 @@
     return new Date(chosen + 'T23:59:59');
   }
 
+  /** Deleting is permanent, so the admin types the design ID to confirm. */
+  async function confirmRemove(r) {
+    const code = r.code || 'DELETE';
+    const live = r.status === 'active';
+    const v = await UI.modal({
+      title: 'Delete invitation?',
+      body:
+        `<dl class="adm-sum"><div><dt>Design ID</dt><dd><code>${esc(r.code || '—')}</code></dd></div><div><dt>Couple</dt><dd>${esc(r.couple || r.name || 'Untitled')}</dd></div>` +
+        `<div><dt>Customer</dt><dd>${usernameOf(r) ? '@' + esc(usernameOf(r)) : esc(r.ownerEmail || '—')}</dd></div><div><dt>Status</dt><dd>${statusChip(r)}</dd></div></dl>` +
+        `<p class="adm-warn">${live ? '<strong>This invitation is live.</strong> Its link will stop working for every guest. ' : ''}The design, its public link, guest RSVPs and wishes are removed for good. The customer will no longer see it in their studio. This can’t be undone.</p>` +
+        `<div class="fld"><label for="adm-del-code">Type <strong>${esc(code)}</strong> to confirm</label><input class="sk-input" id="adm-del-code" autocomplete="off" spellcheck="false"></div>` +
+        `<p class="adm-err" id="adm-merr" role="alert"></p>`,
+      actions: [
+        { label: 'Cancel', value: null },
+        {
+          label: 'Delete permanently',
+          value: 'ok',
+          variant: 'sk-btn--danger',
+          onClick: (wrap) => {
+            if ($('#adm-del-code', wrap).value.trim().toUpperCase() === code.toUpperCase()) return true;
+            $('#adm-merr', wrap).textContent = `Type ${code} exactly to delete.`;
+            return false;
+          },
+        },
+      ],
+      onOpen: (wrap) => setTimeout(() => $('#adm-del-code', wrap).focus(), 50),
+    });
+    return v === 'ok';
+  }
+
   async function onRowAction(e) {
     const b = e.target.closest('[data-act]');
     if (!b) return;
@@ -372,6 +405,12 @@
         if (!ok) return;
         await Repo.adminDeactivate(r.id);
         UI.toast(`${r.code} deactivated.`, { type: 'info' });
+      } else if (b.dataset.act === 'remove') {
+        if (!(await confirmRemove(r))) return;
+        b.classList.add('is-loading');
+        await Repo.adminRemove(r.id);
+        S.rows = S.rows.filter((x) => x.id !== r.id);
+        UI.toast(`${r.code || 'Invitation'} deleted.`, { type: 'info' });
       }
     } catch (err) {
       UI.toast('Action failed. ' + Auth.message(err), { type: 'error', duration: 6000 });

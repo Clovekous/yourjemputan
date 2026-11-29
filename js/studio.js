@@ -233,7 +233,7 @@
     const initial = esc((p.content.couple.brideNick || 'S').charAt(0));
     el.left.innerHTML =
       `<div class="pl__scroll">` +
-      `<div class="pl__group"><div class="pl__title-row"><p class="pl__title">Setup</p></div>` +
+      `<div class="pl__group"><div class="pl__title-row"><p class="pl__title">Start here</p></div>` +
       Object.entries(SETUP).map(([id, m]) => item(id, m)).join('') +
       `</div>` +
       `<div class="pl__group"><div class="pl__title-row"><p class="pl__title" id="sec-title">Sections</p><span class="pl__hint">Drag to reorder</span></div>` +
@@ -305,12 +305,32 @@
   /* ---------- Field rendering ---------- */
   const fid = (path) => 'f-' + String(path).replace(/[^\w]/g, '-');
 
+  /** Fine-tuning groups start folded so each panel shows the essentials first. */
+  const COLLAPSED = new Set(['Typography', 'Opening & motion', 'Reset', 'Layout', 'Background', 'Entrance animation']);
+  const openGroups = new Set();
+  const groupKey = (g) => `${S.selected}:${S.tab}:${g.title}`;
+
   function groupHTML(g) {
     if (g.showIf && !g.showIf(S.project)) return '';
-    if (g.feature && !allowed(g.feature)) return `<fieldset class="fg">${g.title ? `<legend>${esc(g.title)}</legend>` : ''}${lockHTML(g.feature)}</fieldset>`;
+    const fold = g.title && (g.advanced || COLLAPSED.has(g.title));
+    if (g.feature && !allowed(g.feature)) {
+      return fold
+        ? foldHTML(g, lockHTML(g.feature))
+        : `<fieldset class="fg">${g.title ? `<legend>${esc(g.title)}</legend>` : ''}${lockHTML(g.feature)}</fieldset>`;
+    }
     const inner = g.fields.map(fieldHTML).join('');
     if (!inner.trim()) return '';
+    if (fold) return foldHTML(g, inner);
     return `<fieldset class="fg">${g.title ? `<legend>${esc(g.title)}</legend>` : ''}${g.desc ? `<p class="fg__desc">${esc(g.desc)}</p>` : ''}${inner}</fieldset>`;
+  }
+
+  function foldHTML(g, inner) {
+    const key = groupKey(g);
+    return (
+      `<details class="fg fg--fold" data-fold="${esc(key)}"${openGroups.has(key) ? ' open' : ''}>` +
+      `<summary><span>${esc(g.title)}</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>` +
+      `<div class="fg__inner">${g.desc ? `<p class="fg__desc">${esc(g.desc)}</p>` : ''}${inner}</div></details>`
+    );
   }
 
   function withPath(f, base) {
@@ -2468,6 +2488,16 @@
     el.right.addEventListener('input', onPanelInput);
     el.right.addEventListener('change', onPanelChange);
     el.right.addEventListener('click', onPanelClick);
+    el.right.addEventListener(
+      'toggle',
+      (e) => {
+        const d = e.target;
+        if (!d.dataset || !d.dataset.fold) return;
+        if (d.open) openGroups.add(d.dataset.fold);
+        else openGroups.delete(d.dataset.fold);
+      },
+      true
+    );
     el.right.addEventListener(
       'toggle',
       (e) => {

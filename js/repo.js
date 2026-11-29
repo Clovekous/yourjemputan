@@ -335,6 +335,22 @@
       batch.update(invCol().doc(id), { status: 'pending', 'activation.active': false });
       await batch.commit();
     },
+    /** Permanently delete an invitation: its public copy, guest RSVPs and wishes, and the customer's design. */
+    async adminRemove(id) {
+      const pub = pubCol().doc(id);
+      for (const sub of ['rsvps', 'wishes']) {
+        const snap = await pub.collection(sub).get();
+        for (let i = 0; i < snap.docs.length; i += 400) {
+          const batch = db().batch();
+          snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+      }
+      const batch = db().batch();
+      batch.delete(pub);
+      batch.delete(invCol().doc(id));
+      await batch.commit();
+    },
   };
 
   SK.Repo = {
@@ -345,7 +361,7 @@
   };
   [
     'list', 'get', 'create', 'save', 'remove', 'duplicate', 'publish', 'unpublish', 'getLastId', 'setLastId',
-    'getPublished', 'getDraft', 'addEntry', 'approvedWishes', 'getSettings', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings',
+    'getPublished', 'getDraft', 'addEntry', 'approvedWishes', 'getSettings', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
   ].forEach((k) => {
     SK.Repo[k] = (...args) => {
       const b = SK.Repo.backend;
