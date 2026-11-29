@@ -48,10 +48,12 @@
   function renderHeroBack() {
     const back = $('#hero-back');
     setVh(back);
-    Invitation.mount(back, projectFor('vintage-rose', null), { mode: 'preview', scrollRoot: back, idPrefix: 'heroback', noAnim: true, noGate: true, noFx: true });
+    const vis = Templates.visible();
+    const backTpl = (vis.find((t) => t.id === 'vintage-rose') || vis[1] || vis[0]).id;
+    Invitation.mount(back, projectFor(backTpl, null), { mode: 'preview', scrollRoot: back, idPrefix: 'heroback', noAnim: true, noGate: true, noFx: true });
   }
   function chipsHTML(selected) {
-    return Templates.list
+    return Templates.visible()
       .map(
         (t) =>
           `<button type="button" class="chip" role="radio" data-tpl="${t.id}" aria-checked="${t.id === selected}"><i style="background:${swatchOf(t)}" aria-hidden="true"></i>${esc(t.name)}</button>`
@@ -62,7 +64,7 @@
   /* ---------- Design gallery ---------- */
   function renderGallery() {
     const grid = $('#tgrid');
-    grid.innerHTML = Templates.list
+    grid.innerHTML = Templates.visible()
       .map(
         (t) =>
           `<button type="button" class="tcard" data-preview-tpl="${t.id}" aria-label="Preview the ${esc(t.name)} design">` +
@@ -71,7 +73,7 @@
           `</button>`
       )
       .join('');
-    Templates.list.forEach((t) => {
+    Templates.visible().forEach((t) => {
       const el = document.getElementById('mini-' + t.id);
       el.style.setProperty('--inv-vh', '640px');
       el.innerHTML = Invitation.render(projectFor(t.id, null), { mode: 'preview', coverOnly: true, noAnim: true, idPrefix: 'mini' + t.id });
@@ -367,10 +369,32 @@
   }
   renderAccountBtn();
 
+  /** Designs hidden by the admin (site settings) disappear from the gallery and pickers. */
+  async function loadSiteSettings() {
+    if (!SK.Repo || SK.Repo.mode !== 'cloud') return;
+    try {
+      if (Auth && Auth.ready) await Auth.ready();
+      const settings = await SK.Repo.getSettings();
+      if (!settings) return;
+      Plans.applySettings(settings);
+      const first = Templates.firstVisible().id;
+      if (Templates.isHidden(heroTpl)) heroTpl = first;
+      if (Templates.isHidden(pv.tpl)) pv.tpl = first;
+      $('#hero-chips').innerHTML = chipsHTML(heroTpl);
+      renderHero(true);
+      renderHeroBack();
+      renderGallery();
+      icons();
+    } catch (e) {
+      /* keep showing every design if settings can't load */
+    }
+  }
+
   bind();
   renderHero(true);
   renderHeroBack();
   renderGallery();
   renderPlans();
   icons();
+  loadSiteSettings();
 })();

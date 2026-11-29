@@ -151,6 +151,7 @@
     const num = String(s.adminWhatsApp || '').replace(/[^\d]/g, '');
     if (num) PAYMENT.adminWhatsApp = num;
     if (s.businessName) PAYMENT.businessName = String(s.businessName).slice(0, 60);
+    if ('hiddenTemplates' in s && SK.Templates && SK.Templates.setHidden) SK.Templates.setHidden(s.hiddenTemplates);
   }
 
   SK.Plans = {

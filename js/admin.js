@@ -89,6 +89,59 @@
     const set = $('#adm-wa-set');
     if (set) set.addEventListener('click', openSettings);
   }
+  /** Show or hide designs from customers (homepage gallery and studio pickers). */
+  async function openDesigns() {
+    const Templates = SK.Templates;
+    const used = {};
+    S.rows.forEach((r) => (used[r.templateId] = (used[r.templateId] || 0) + 1));
+    const rows = Templates.list
+      .map((t) => {
+        const shown = !Templates.isHidden(t.id);
+        const n = used[t.id] || 0;
+        return (
+          `<label class="adm-design">` +
+          `<span class="adm-design__sw" style="background:${esc(t.theme.background)};color:${esc(t.theme.primary)}" aria-hidden="true">${esc(t.name.charAt(0))}</span>` +
+          `<span class="adm-design__text"><strong>${esc(t.name)}</strong><small>${n ? `${n} invitation${n === 1 ? '' : 's'} use this` : 'Not used yet'} · ${t.tier === 'premium' ? 'Premium' : 'Free'}</small></span>` +
+          `<span class="sk-switch"><input type="checkbox" data-design="${esc(t.id)}"${shown ? ' checked' : ''} aria-label="Show ${esc(t.name)} to customers"><span></span></span>` +
+          `</label>`
+        );
+      })
+      .join('');
+    let hiddenIds = null;
+    const v = await UI.modal({
+      title: 'Designs',
+      size: 'sk-modal--lg',
+      body:
+        `<p class="fld__hint" style="margin:0 0 12px">Switch a design off to hide it from the homepage and the studio. Invitations already using it keep working and keep their design.</p>` +
+        `<div class="adm-designs">${rows}</div><p class="adm-err" id="des-err" role="alert"></p>`,
+      actions: [
+        { label: 'Cancel', value: null },
+        {
+          label: 'Save designs',
+          value: 'ok',
+          variant: 'sk-btn--gold',
+          onClick: (wrap) => {
+            const off = [...wrap.querySelectorAll('[data-design]')].filter((x) => !x.checked).map((x) => x.dataset.design);
+            if (off.length >= Templates.list.length) {
+              $('#des-err', wrap).textContent = 'Keep at least one design visible to customers.';
+              return false;
+            }
+            hiddenIds = off;
+            return true;
+          },
+        },
+      ],
+    });
+    if (v !== 'ok' || !hiddenIds) return;
+    try {
+      await Repo.adminSaveSettings({ hiddenTemplates: hiddenIds });
+      Plans.applySettings({ hiddenTemplates: hiddenIds });
+      UI.toast(hiddenIds.length ? `${hiddenIds.length} design${hiddenIds.length === 1 ? '' : 's'} hidden from customers.` : 'All designs are visible to customers.');
+    } catch (e) {
+      UI.toast('Could not save designs. ' + Auth.message(e), { type: 'error', duration: 8000 });
+    }
+  }
+
   async function openSettings() {
     const cur = Plans.PAYMENT;
     const body =
@@ -162,7 +215,8 @@
   function renderShell() {
     main.innerHTML =
       `<div class="adm-head"><div><h1>Invitations</h1><p>Find a design by its ID from the customer’s WhatsApp message, confirm payment, then activate it with an end date.</p></div>` +
-      `<div class="adm-head__btns"><button type="button" class="sk-btn" id="adm-settings"><i data-lucide="settings" aria-hidden="true"></i>Settings</button>` +
+      `<div class="adm-head__btns"><button type="button" class="sk-btn" id="adm-designs"><i data-lucide="layout-template" aria-hidden="true"></i>Designs</button>` +
+      `<button type="button" class="sk-btn" id="adm-settings"><i data-lucide="settings" aria-hidden="true"></i>Settings</button>` +
       `<button type="button" class="sk-btn" id="adm-reload"><i data-lucide="refresh-cw" aria-hidden="true"></i>Refresh</button></div></div>` +
       `<p class="adm-wa" id="adm-wa"></p>` +
       `<div class="adm-stats" id="adm-stats"></div>` +
@@ -175,6 +229,7 @@
     icons();
     $('#adm-reload').addEventListener('click', load);
     $('#adm-settings').addEventListener('click', openSettings);
+    $('#adm-designs').addEventListener('click', openDesigns);
     $('#adm-q').addEventListener('input', (e) => {
       S.q = e.target.value.trim().toLowerCase();
       if (S.q && S.filter !== 'all' && /^yj-|^@/.test(S.q)) S.filter = 'all';

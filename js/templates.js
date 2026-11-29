@@ -501,6 +501,21 @@
     return TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
   }
 
+  /* ---------- Designs the admin has hidden from customers (settings/site) ---------- */
+  const hidden = new Set();
+  function setHidden(ids) {
+    hidden.clear();
+    (Array.isArray(ids) ? ids : []).forEach((id) => TEMPLATES.some((t) => t.id === id) && hidden.add(id));
+    if (hidden.size >= TEMPLATES.length) hidden.clear(); // never hide everything
+  }
+  const isHidden = (id) => hidden.has(id);
+  /** Designs customers can choose. `keep` is always included (e.g. the invitation's current design). */
+  function visible(keep) {
+    return TEMPLATES.filter((t) => !hidden.has(t.id) || t.id === keep);
+  }
+  /** First design customers can choose (fallback when a requested one is hidden). */
+  const firstVisible = () => visible()[0] || TEMPLATES[0];
+
   function defaultStyle(templateId, sectionId) {
     const t = get(templateId);
     return {
@@ -525,5 +540,5 @@
     });
   }
 
-  SK.Templates = { list: TEMPLATES, get, defaultStyle, applyTemplate, FONTS, fontStack, PALETTES, ANIMATIONS, EFFECTS, OPENINGS, SPEEDS, INTENSITIES, ORN };
+  SK.Templates = { list: TEMPLATES, get, setHidden, isHidden, visible, firstVisible, defaultStyle, applyTemplate, FONTS, fontStack, PALETTES, ANIMATIONS, EFFECTS, OPENINGS, SPEEDS, INTENSITIES, ORN };
 })();

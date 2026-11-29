@@ -482,7 +482,7 @@
       case 'list':
         return listHTML(f);
       case 'templates':
-        return `<div class="tpl-grid">${Templates.list.map((t) => templateCard(t, p.templateId === t.id, 'template')).join('')}</div>`;
+        return `<div class="tpl-grid">${Templates.visible(p.templateId).map((t) => templateCard(t, p.templateId === t.id, 'template')).join('')}</div>`;
       case 'palettes':
         return (
           `<div class="pal-row">` +
@@ -621,7 +621,9 @@
     return (
       `<button type="button" class="tpl-card" data-action="${action}" data-arg="${t.id}" aria-pressed="${pressed}" aria-label="${esc(t.name)} template">` +
       `<span class="tpl-thumb tpl-thumb--live" aria-hidden="true"><span class="tpl-thumb__frame" data-thumb="${t.id}"></span>` +
-      `<span class="sk-badge tpl-card__tier${t.tier === 'premium' ? ' sk-badge--gold' : ''}">${t.tier === 'premium' ? 'Premium' : 'Free'}</span></span>` +
+      (Templates.isHidden(t.id)
+        ? `<span class="sk-badge tpl-card__tier" title="Hidden from customers by the admin. This invitation can keep using it.">Hidden</span></span>`
+        : `<span class="sk-badge tpl-card__tier${t.tier === 'premium' ? ' sk-badge--gold' : ''}">${t.tier === 'premium' ? 'Premium' : 'Free'}</span></span>`) +
       `<span class="tpl-card__meta"><strong>${esc(t.name)}</strong>${pressed ? '<i data-lucide="check" aria-hidden="true"></i>' : ''}</span>` +
       (withDesc ? `<span class="tpl-card__desc">${esc(t.description)}</span>` : '') +
       `</button>`
@@ -2070,12 +2072,12 @@
   }
 
   async function newInvitation() {
-    let chosen = S.project ? S.project.templateId : 'luxury-gold';
+    let chosen = S.project && !Templates.isHidden(S.project.templateId) ? S.project.templateId : Templates.firstVisible().id;
     let lang = 'ms';
     let planChoice = (S.project && SK.Plans.get(S.project.plan) && S.project.plan) || 'gold';
     const body =
       `<p class="sk-modal__text" style="margin-bottom:14px">Pick a starting design. It comes with sample wording you can edit, and you can switch templates at any time.</p>` +
-      `<div class="tpl-grid tpl-grid--lg">${Templates.list.map((t) => templateCard(t, t.id === chosen, 'pick-template', true)).join('')}</div>` +
+      `<div class="tpl-grid tpl-grid--lg">${Templates.visible().map((t) => templateCard(t, t.id === chosen, 'pick-template', true)).join('')}</div>` +
       `<div class="fld" style="margin-top:16px"><span class="fld__label">Package</span>${packageCardsHTML(planChoice)}</div>` +
       `<div class="fld" style="margin-top:16px"><span class="fld__label" id="nl-l">Language</span><div class="sk-seg" role="radiogroup" aria-labelledby="nl-l">` +
       `<label><input type="radio" name="nl" value="ms" checked>Bahasa Melayu</label><label><input type="radio" name="nl" value="en">English</label></div></div>`;
@@ -2716,12 +2718,14 @@
     } catch (e) {
       /* sandboxed */
     }
+    // Site settings first: they decide which designs customers can pick
+    if (Repo.mode === 'cloud') SK.Plans.applySettings(await Repo.getSettings());
     const id = params.get('id');
     let p = id ? await Repo.get(id) : null;
     let fromPackage = null;
     if (!p && params.get('new') === '1') {
       const planId = SK.Plans && SK.Plans.get(params.get('plan')) ? params.get('plan') : null;
-      const tplId = Templates.list.some((t) => t.id === params.get('template')) ? params.get('template') : 'luxury-gold';
+      const tplId = Templates.visible().some((t) => t.id === params.get('template')) ? params.get('template') : Templates.firstVisible().id;
       p = Model.newProject(tplId, params.get('lang') === 'en' ? 'en' : 'ms');
       p.plan = planId;
       await Repo.create(p).catch(() => null);
@@ -2736,11 +2740,10 @@
       p = list.length ? await Repo.get(list[0].id) : null;
     }
     if (!p) {
-      p = Model.newProject('luxury-gold', 'ms');
+      p = Model.newProject(Templates.firstVisible().id, 'ms');
       await Repo.create(p).catch(() => null);
     }
 
-    if (Repo.mode === 'cloud') SK.Plans.applySettings(await Repo.getSettings());
     if (!SK.Plans.get(p.plan)) {
       p.plan = await packageGate();
       await Repo.save(p).catch(() => null);
