@@ -245,6 +245,7 @@
     const m = p.music;
     if (!m || !m.enabled) return false;
     if (m.source === 'upload') return !!asset(m.assetId);
+    if (m.source === 'youtube') return !!ytConfig(m);
     const tr = SK.MusicLibrary && SK.MusicLibrary.find(m.trackId);
     return !!(tr && tr.src);
   }
@@ -493,8 +494,8 @@
             (it.role ? `<p class="inv-people__role">${esc(it.role)}</p>` : '') +
             (it.phone ? `<p class="inv-people__phone">${esc(it.phone)}</p>` : '') +
             `</div><div class="inv-people__btns">` +
-            (wa ? `<a class="inv-icon-btn" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="${esc(t.whatsapp)} ${esc(it.name)}">${icon('message-circle')}</a>` : '') +
-            (tel ? `<a class="inv-icon-btn" href="${esc(tel)}" aria-label="${esc(t.call)} ${esc(it.name)}">${icon('phone')}</a>` : '') +
+            (wa ? `<a class="inv-btn inv-btn--sm" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="${esc(t.whatsapp)} ${esc(it.name)}">${icon('message-circle')}<span>${esc(t.whatsapp)}</span></a>` : '') +
+            (tel ? `<a class="inv-btn inv-btn--sm inv-btn--ghost" href="${esc(tel)}" aria-label="${esc(t.call)} ${esc(it.name)}">${icon('phone')}<span>${esc(t.call)}</span></a>` : '') +
             `</div></li>`
           );
         })
@@ -1050,6 +1051,11 @@
     if (SK.Plans && SK.Plans.enforce) project = SK.Plans.enforce(project);
     st.project = project;
     st.opts = opts;
+    // Warm up a YouTube song so it starts promptly when the guest opens the card.
+    if (opts.mode !== 'editor' && project.music && project.music.enabled && project.music.source === 'youtube') {
+      const cfg = ytConfig(project.music);
+      if (cfg) ytPrepare(cfg).catch(() => {});
+    }
     st.scroller = opts.scrollRoot === undefined ? root : opts.scrollRoot;
     const keep = st.scroller ? st.scroller.scrollTop : null;
     root.innerHTML = render(project, opts, st);
@@ -1136,6 +1142,176 @@
     const tr = SK.MusicLibrary && SK.MusicLibrary.find(m.trackId);
     return tr && tr.src ? tr.src : null;
   }
+  /* ---------- YouTube as a music source ----------
+     A small off-screen YouTube player wrapped to behave like an <audio>
+     element, so fades, looping, pause and volume reuse the code below.
+     Plays only the part between the couple's start and end times. */
+  function ytConfig(m) {
+    const id = SK.util.youtubeId(m && m.youtubeUrl);
+    if (!id) return null;
+    const start = SK.util.parseClock(m.ytStart) || 0;
+    const endRaw = SK.util.parseClock(m.ytEnd) || 0;
+    return { id, start, end: endRaw > start ? endRaw : 0 };
+  }
+  let ytApiP = null;
+  function ytApi() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    if (!ytApiP) {
+      ytApiP = new Promise((resolve, reject) => {
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (prev) prev();
+          resolve(window.YT);
+        };
+        const sc = document.createElement('script');
+        sc.src = 'https://www.youtube.com/iframe_api';
+        sc.onerror = () => {
+          ytApiP = null;
+          reject(new Error('YouTube unavailable'));
+        };
+        document.head.appendChild(sc);
+      });
+    }
+    return ytApiP;
+  }
+  const YTP = { key: '', ready: null, media: null, host: null };
+  /** Create (or reuse) the hidden player for this video; resolves when it can play. */
+  function ytPrepare(cfg) {
+    if (YTP.key === cfg.id && YTP.ready) return YTP.ready;
+    if (YTP.host) YTP.host.remove();
+    YTP.key = cfg.id;
+    const host = document.createElement('div');
+    host.className = 'inv-yt';
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;overflow:hidden';
+    const slot = document.createElement('div');
+    host.appendChild(slot);
+    document.body.appendChild(host);
+    YTP.host = host;
+    YTP.ready = ytApi()
+      .then(
+        (YT) =>
+          new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('YouTube player timed out')), 12000);
+            // eslint-disable-next-line no-new
+            new YT.Player(slot, {
+              width: 200,
+              height: 200,
+              videoId: cfg.id,
+              playerVars: { start: cfg.start, controls: 0, disablekb: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3 },
+              events: {
+                onReady: (e) => {
+                  clearTimeout(timer);
+                  resolve(e.target);
+                },
+                onError: () => {
+                  clearTimeout(timer);
+                  reject(new Error('This YouTube video can’t be played here'));
+                },
+                onStateChange: (e) => {
+                  if (e.data === 0 && YTP.media) YTP.media._ended();
+                },
+              },
+            });
+          })
+      )
+      .catch((e) => {
+        YTP.key = '';
+        YTP.ready = null;
+        throw e;
+      });
+    return YTP.ready;
+  }
+  /** <audio>-like wrapper around a YouTube player, limited to [start, end]. */
+  function ytMedia(player, cfg) {
+    const { start, end } = cfg;
+    let vol = 1;
+    let watch = null;
+    const ended = [];
+    const media = {
+      loop: true,
+      preload: 'auto',
+      get volume() {
+        return vol;
+      },
+      set volume(v) {
+        vol = Math.max(0, Math.min(1, v));
+        try {
+          player.setVolume(Math.round(vol * 100));
+        } catch (e) {
+          /* player gone */
+        }
+      },
+      get currentTime() {
+        try {
+          return Math.max(0, player.getCurrentTime() - start);
+        } catch (e) {
+          return 0;
+        }
+      },
+      set currentTime(t) {
+        player.seekTo(start + t, true);
+      },
+      get duration() {
+        let d = 0;
+        try {
+          d = player.getDuration() || 0;
+        } catch (e) {
+          /* not loaded */
+        }
+        return Math.max(0, (end || d) - start);
+      },
+      play() {
+        try {
+          if (player.getCurrentTime() < start - 0.5 || (end && player.getCurrentTime() >= end)) player.seekTo(start, true);
+          player.unMute();
+          player.playVideo();
+        } catch (e) {
+          return Promise.reject(e);
+        }
+        clearInterval(watch);
+        watch = setInterval(() => {
+          if (end && player.getCurrentTime && player.getCurrentTime() >= end) media._ended();
+        }, 250);
+        return new Promise((resolve, reject) => {
+          let n = 0;
+          const iv = setInterval(() => {
+            const st = player.getPlayerState();
+            if (st === 1) {
+              clearInterval(iv);
+              resolve();
+            } else if (++n > 50) {
+              clearInterval(iv);
+              reject(new Error('Playback was blocked'));
+            }
+          }, 100);
+        });
+      },
+      pause() {
+        clearInterval(watch);
+        try {
+          player.pauseVideo();
+        } catch (e) {
+          /* player gone */
+        }
+      },
+      addEventListener(type, fn) {
+        if (type === 'ended') ended.push(fn);
+      },
+      _ended() {
+        if (media.loop) {
+          player.seekTo(start, true);
+          player.playVideo();
+        } else {
+          media.pause();
+          ended.forEach((fn) => fn());
+        }
+      },
+    };
+    YTP.media = media;
+    return media;
+  }
+
   const Music = {
     state: 'stopped', // stopped | playing | paused
     current: null, // { key }
@@ -1146,6 +1322,16 @@
     play(project) {
       const m = project && project.music;
       if (!m || !m.enabled) return Promise.resolve(false);
+      if (m.source === 'youtube') {
+        const cfg = ytConfig(m);
+        if (!cfg) return Promise.resolve(false);
+        return Music.playMedia(() => ytPrepare(cfg).then((pl) => ytMedia(pl, cfg)), {
+          key: 'yt:' + cfg.id,
+          volume: +m.volume || 0.6,
+          loop: m.loop !== false,
+          fade: m.fade !== false,
+        });
+      }
       return Music.playUrl(sourceUrl(m), {
         key: m.source === 'upload' ? 'upload' : m.trackId,
         volume: +m.volume || 0.6,
@@ -1154,10 +1340,26 @@
       });
     },
     /** Low-level: play any URL (also used for previews in the studio). */
-    async playUrl(url, { key = url, volume = 0.6, loop = true, fade = true } = {}) {
+    async playUrl(url, opts = {}) {
+      if (!url) {
+        Music.stop(true);
+        return false;
+      }
+      return Music.playMedia(() => new Audio(url), Object.assign({ key: url }, opts));
+    },
+    /** Play any <audio>-like media made by `make` (sync or async). */
+    async playMedia(make, { key = '', volume = 0.6, loop = true, fade = true } = {}) {
       Music.stop(true);
-      if (!url) return false;
-      const audio = new Audio(url);
+      const token = {};
+      Music._token = token;
+      let audio = null;
+      try {
+        audio = await make();
+      } catch (e) {
+        audio = null;
+        Music.lastError = e && e.message;
+      }
+      if (Music._token !== token || !audio) return false;
       audio.loop = loop;
       audio.preload = 'auto';
       Music._target = Math.min(1, Math.max(0, volume));
@@ -1208,6 +1410,7 @@
       else Music.play(project);
     },
     stop(immediate = false) {
+      Music._token = null;
       const a = Music._audio;
       if (a) {
         if (Music._fade && !immediate && Music.state === 'playing') fadeTo(a, 0, 500, () => a.pause());

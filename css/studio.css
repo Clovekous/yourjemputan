@@ -2067,3 +2067,186 @@ kbd {
   text-transform: uppercase;
   font-size: 9.5px;
 }
+
+/* ---------- Guided steps footer (Back · Next) ---------- */
+.pr__back {
+  display: none;
+}
+.pr__steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+}
+.pr__steps > span:first-child:empty {
+  display: none;
+}
+.pr__peek {
+  display: none;
+}
+.pr__next {
+  justify-self: end;
+  max-width: 100%;
+  min-width: 0;
+}
+.pr__next span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pr__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 2px;
+  background: transparent;
+}
+.pr__progress i {
+  display: block;
+  height: 100%;
+  background: var(--ui-foil);
+  border-radius: 0 2px 2px 0;
+  transition: width 0.4s ease;
+}
+
+/* ---------- Phones & small tablets: simple, thumb-friendly ---------- */
+@media (max-width: 960px) {
+  .pr__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+    margin: 10px 0 0 12px;
+    padding: 6px 12px 6px 6px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ui-gold-soft);
+    color: var(--ui-gold-deep);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .pr__back .lucide {
+    width: 16px;
+    height: 16px;
+  }
+  .pr__head {
+    padding: 10px 16px 12px;
+  }
+  .pr__titles h2 {
+    font-size: 26px;
+  }
+  .pr__tabs {
+    padding: 0 16px 6px;
+  }
+  .pr__body {
+    padding: 4px 16px 24px;
+  }
+  .pr__steps {
+    grid-template-columns: auto auto 1fr;
+    padding: 12px 12px;
+    box-shadow: 0 -10px 24px -18px rgba(40, 28, 12, 0.35);
+  }
+  .pr__peek {
+    display: inline-flex;
+  }
+  .pr__steps .sk-btn {
+    height: 46px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .pr__prev {
+    padding: 0 10px !important;
+  }
+  /* Bigger, calmer controls */
+  .pl__scroll {
+    padding: 16px 14px 24px;
+  }
+  .pl__item {
+    min-height: 52px;
+    font-size: 15px;
+    gap: 12px;
+  }
+  .pl__item .lucide {
+    width: 19px;
+    height: 19px;
+  }
+  .pl__eye,
+  .pl__handle {
+    width: 40px;
+    height: 44px;
+  }
+  .pl__title {
+    font-size: 11px;
+  }
+  .sk-input,
+  .sk-select {
+    min-height: 46px;
+  }
+  .sk-textarea {
+    min-height: 96px;
+  }
+  .fld > label,
+  .fld__label {
+    font-size: 13.5px;
+  }
+  .fld--toggle {
+    min-height: 44px;
+  }
+  .fld--toggle label {
+    font-size: 14.5px;
+  }
+  .sk-switch {
+    width: 46px;
+    height: 27px;
+  }
+  .sk-switch span::after {
+    width: 22px;
+    height: 22px;
+  }
+  .sk-switch input:checked + span::after {
+    transform: translateX(19px);
+  }
+  .sk-seg label,
+  .sk-seg button {
+    min-height: 40px;
+    font-size: 13.5px;
+  }
+  .fg--fold > summary {
+    padding: 20px 0;
+    font-size: 11.5px;
+  }
+  .sk-btn--sm {
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13.5px;
+  }
+  /* Bottom tabs */
+  .mtabs {
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 254, 251, 0.96);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 -10px 30px -20px rgba(40, 28, 12, 0.3);
+  }
+  .mtabs button {
+    border-radius: 14px;
+    font-size: 12px;
+  }
+  .mtabs button[aria-selected='true'] {
+    background: var(--ui-ink);
+    color: #fff;
+  }
+  .mtabs button[aria-selected='true'] .lucide {
+    color: #e3c88f;
+  }
+  /* Toolbar: just name, undo and publish */
+  #btn-redo {
+    display: none;
+  }
+  #btn-publish {
+    padding: 0 16px;
+  }
+}

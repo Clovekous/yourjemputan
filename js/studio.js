@@ -29,7 +29,7 @@
     selected: 'details',
     tab: 'content',
     device: 'mobile',
-    mview: window.matchMedia('(max-width: 960px)').matches ? 'preview' : 'edit',
+    mview: window.matchMedia('(max-width: 960px)').matches ? 'sections' : 'edit',
     past: [],
     future: [],
     lastKey: null,
@@ -278,6 +278,7 @@
     S.listDefs = {};
     const sub = sec ? (id === 'cover' ? 'First screen guests see' : locked ? 'Not in your package' : vis ? 'Visible on the invitation' : 'Hidden from the invitation') : meta.sub;
     el.right.innerHTML =
+      `<button type="button" class="pr__back" data-action="mview" data-arg="sections"><i data-lucide="chevron-left" aria-hidden="true"></i>All sections</button>` +
       `<div class="pr__head"><span class="pr__icon"><i data-lucide="${meta.icon}" aria-hidden="true"></i></span>` +
       `<div class="pr__titles"><h2 id="pr-title">${esc(meta.label)}</h2><p>${esc(sub)}</p></div>` +
       (sec && id !== 'cover'
@@ -291,7 +292,8 @@
         : '') +
       `<div class="pr__body" role="${sec ? 'tabpanel' : 'region'}" aria-labelledby="pr-title">${
         locked ? `<div class="fg">${lockHTML(SK.Plans.sectionFeature(id))}<p class="fg__desc" style="margin-top:8px">You can still prepare this section; guests only see it on the right package.</p></div>` : ''
-      }${groups.map(groupHTML).join('')}</div>`;
+      }${groups.map(groupHTML).join('')}</div>` +
+      stepsHTML(id);
     icons();
     mountThumbs(el.right);
     if (S.selected === 'music') {
@@ -300,6 +302,34 @@
     }
     const body = $('.pr__body', el.right);
     if (body) body.scrollTop = top;
+  }
+
+  /* ---------- Guided steps: Back / Next through the whole invitation ---------- */
+  function stepOrder() {
+    const p = S.project;
+    return ['details', 'theme', 'cover', ...p.order.filter((sid) => p.sections[sid].visible && secAllowed(sid)), 'music'];
+  }
+  function stepLabel(sid) {
+    const m = isSection(sid) ? Model.SECTIONS[sid] : SETUP[sid];
+    return m ? m.label : '';
+  }
+  function stepsHTML(id) {
+    const order = stepOrder();
+    const i = order.indexOf(id);
+    const prev = i > 0 ? order[i - 1] : null;
+    const next = i >= 0 && i < order.length - 1 ? order[i + 1] : null;
+    return (
+      `<div class="pr__steps">` +
+      (prev
+        ? `<button type="button" class="sk-btn sk-btn--ghost pr__prev" data-action="go" data-arg="${prev}" aria-label="Back to ${esc(stepLabel(prev))}"><i data-lucide="chevron-left" aria-hidden="true"></i>Back</button>`
+        : `<span></span>`) +
+      `<button type="button" class="sk-btn pr__peek" data-action="mview" data-arg="preview"><i data-lucide="eye" aria-hidden="true"></i>See preview</button>` +
+      (next
+        ? `<button type="button" class="sk-btn sk-btn--primary pr__next" data-action="go" data-arg="${next}"><span>Next: ${esc(stepLabel(next))}</span><i data-lucide="chevron-right" aria-hidden="true"></i></button>`
+        : `<button type="button" class="sk-btn sk-btn--gold pr__next" data-action="publish-now"><span>Ready? Publish</span><i data-lucide="send" aria-hidden="true"></i></button>`) +
+      (i >= 0 ? `<span class="pr__progress" aria-hidden="true"><i style="width:${Math.round(((i + 1) / order.length) * 100)}%"></i></span>` : '') +
+      `</div>`
+    );
   }
 
   /* ---------- Field rendering ---------- */
@@ -613,12 +643,12 @@
     return m + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
   };
   function musicModeHTML(p) {
-    const mode = !p.music.enabled ? 'none' : p.music.source === 'upload' ? 'upload' : 'library';
+    const mode = !p.music.enabled ? 'none' : ['upload', 'youtube'].includes(p.music.source) ? p.music.source : 'library';
     const opt = (v, ic, label) =>
       `<button type="button" data-action="music-mode" data-arg="${v}" aria-pressed="${mode === v}"><i data-lucide="${ic}" aria-hidden="true"></i>${label}</button>`;
     return (
       `<div class="fld"><span class="fld__label" id="mm-l">Music</span><div class="sk-seg sk-seg--full" role="group" aria-labelledby="mm-l">` +
-      opt('none', 'volume-x', 'No music') + opt('library', 'library', 'Library') + opt('upload', 'upload', 'Upload') +
+      opt('none', 'volume-x', 'None') + opt('youtube', 'youtube', 'YouTube') + opt('library', 'library', 'Library') + opt('upload', 'upload', 'Upload') +
       `</div><p class="fld__hint">Music starts only after a guest opens the invitation, as browsers require.</p></div>`
     );
   }
@@ -690,7 +720,11 @@
     if (!cur) return;
     const tr = SK.MusicLibrary.find(cur.key);
     const info = Assets.info(S.project.music.assetId);
-    document.getElementById('mplayer-title').textContent = tr ? `${tr.title} — ${tr.composer}` : (info && info.name) || 'Your audio';
+    document.getElementById('mplayer-title').textContent = tr
+      ? `${tr.title} — ${tr.composer}`
+      : /^yt:/.test(cur.key)
+        ? 'YouTube song'
+        : (info && info.name) || 'Your audio';
     const pr = Music.progress();
     const seek = document.getElementById('mplayer-seek');
     if (document.activeElement !== seek) {
@@ -1127,12 +1161,31 @@
           { title: 'Background music', feature: 'song', fields: [{ type: 'custom', html: musicModeHTML }] },
           {
             title: 'Music library',
-            showIf: (pp) => allowed('song') && pp.music.enabled && pp.music.source !== 'upload',
+            showIf: (pp) => allowed('song') && pp.music.enabled && !['upload', 'youtube'].includes(pp.music.source),
             fields: [
               { type: 'custom', html: musicLibraryHTML },
               {
                 type: 'note', icon: 'info',
                 html: 'The catalogue is ready; recordings are being licensed. Tracks marked <strong>Coming soon</strong> become selectable once their audio is added. Classical titles are public-domain compositions, so any recording still needs its own licence. Until then, choose <strong>Upload</strong>.',
+              },
+            ],
+          },
+          {
+            title: 'YouTube song',
+            desc: 'Paste the song’s YouTube link, then choose which part plays.',
+            showIf: (pp) => allowed('song') && pp.music.enabled && pp.music.source === 'youtube',
+            fields: [
+              { type: 'url', path: 'music.youtubeUrl', label: 'YouTube link', validate: 'youtube', placeholder: 'https://youtu.be/…', rerender: true },
+              {
+                type: 'row',
+                fields: [
+                  { type: 'text', path: 'music.ytStart', label: 'Start at', validate: 'clock', placeholder: '0:00', max: 8 },
+                  { type: 'text', path: 'music.ytEnd', label: 'End at', validate: 'clock', placeholder: 'End of song', max: 8 },
+                ],
+              },
+              {
+                type: 'note', icon: 'info',
+                html: 'Use minutes:seconds, e.g. <strong>0:45</strong> to <strong>2:10</strong>. Leave “End at” empty to play to the end. Turn on <strong>Loop the track</strong> below to repeat that part. Some videos block playback on other websites; if yours won’t play, try another upload of the same song.',
               },
             ],
           },
@@ -1576,6 +1629,7 @@
         el.name.value = t.value = 'Untitled invitation';
         commit('name', t.value, { coalesce: false });
       }
+      if (t.hasAttribute('data-rerender')) renderRight({ keepScroll: true });
       return;
     }
     if (t.type === 'radio' && !t.checked) return;
@@ -1628,7 +1682,19 @@
 
     switch (action) {
       case 'go':
+        S.tab = 'content';
         select(arg);
+        if (isMobile()) setMview('edit');
+        {
+          const body = $('.pr__body', el.right);
+          if (body) body.scrollTop = 0;
+        }
+        return;
+      case 'mview':
+        setMview(arg);
+        return;
+      case 'publish-now':
+        publish();
         return;
       case 'upgrade':
         upgradeTo(arg);

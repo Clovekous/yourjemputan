@@ -3625,3 +3625,394 @@
   text-transform: none;
   letter-spacing: 0.02em;
 }
+
+/* ==========================================================================
+   COUTURE LAYER — professional stationery finish for every design
+   · corner bouquets that are never cropped, with a gentle living sway
+   · buttons that clearly read as buttons (depth, sheen, labelled pills)
+   · framed keepsake cards, countdown tiles, matted photos
+   · staggered card reveals, foil shimmer, monogram glow
+   ========================================================================== */
+
+/* ---------- Corner bouquets (cover) ---------- */
+.inv-bq {
+  position: absolute;
+  width: clamp(150px, 46%, 300px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  z-index: 0;
+}
+.inv-bq--sm {
+  width: clamp(96px, 28%, 190px);
+}
+.inv-bq--tl { top: 0; left: 0; }
+.inv-bq--tr { top: 0; right: 0; transform: scaleX(-1); }
+.inv-bq--bl { bottom: 0; left: 0; transform: scaleY(-1); }
+.inv-bq--br { bottom: 0; right: 0; transform: rotate(180deg); }
+.inv-bq__sway {
+  width: 100%;
+  height: 100%;
+  transform-origin: 6% 6%;
+  animation: inv-bq-in 1.8s var(--m-ease, ease) both, inv-sway 9s ease-in-out 1.8s infinite alternate;
+}
+.inv-bq--tr .inv-bq__sway { animation-delay: 0.2s, 2.4s; }
+.inv-bq--br .inv-bq__sway { animation-delay: 0.35s, 3.1s; }
+.inv-bq--bl .inv-bq__sway { animation-delay: 0.25s, 2.7s; }
+.inv-bq__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 10px rgba(40, 20, 10, 0.12));
+}
+.inv-bq--line .inv-bq__svg {
+  filter: none;
+}
+@keyframes inv-bq-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82) rotate(-4deg);
+  }
+}
+@keyframes inv-sway {
+  from { transform: rotate(-1.4deg) scale(1); }
+  to { transform: rotate(1.6deg) scale(1.015); }
+}
+/* Keep cover text clear of the bouquets */
+.inv[data-tpl='garden-floral'] .inv-cover__frame,
+.inv[data-tpl='watercolor-blush'] .inv-cover__frame {
+  padding-block: clamp(120px, 30cqw, 200px);
+}
+
+/* ---------- Section sprigs (alternate sections) ---------- */
+.inv-sprig {
+  top: 6px;
+  right: 6px;
+  width: 118px;
+  height: 118px;
+  transform: scaleX(-1);
+  z-index: 0;
+  opacity: 0.95;
+}
+.inv-sprig--bl {
+  top: auto;
+  right: auto;
+  bottom: 6px;
+  left: 6px;
+  transform: scaleY(-1);
+}
+.inv-sprig .inv-bq__svg {
+  overflow: visible;
+}
+@container (min-width: 700px) {
+  .inv-sprig {
+    width: 200px;
+    height: 200px;
+  }
+}
+
+/* ---------- Buttons that look like buttons ---------- */
+.inv-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 48px;
+  padding: 12px 26px;
+  border-width: 1px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 -1px 0 rgba(0, 0, 0, 0.12) inset,
+    0 12px 24px -14px color-mix(in srgb, var(--c-primary) 75%, #000);
+  transition: transform 0.25s var(--m-ease, ease), box-shadow 0.25s, filter 0.25s, background 0.25s, color 0.25s;
+}
+.inv-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.38) 50%, transparent 70%);
+  transform: translateX(-130%);
+  animation: inv-sheen 6s ease-in-out infinite;
+  pointer-events: none;
+}
+.inv-btn:nth-of-type(2)::after { animation-delay: 1.2s; }
+.inv-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset, 0 18px 30px -14px color-mix(in srgb, var(--c-primary) 80%, #000);
+}
+.inv-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+@keyframes inv-sheen {
+  0%, 62% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+.inv-btn--ghost {
+  background: color-mix(in srgb, var(--c-primary) 9%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--c-primary) 72%, transparent);
+  color: var(--c-primary);
+  box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--c-primary) 70%, #000);
+}
+.inv-btn--ghost::after {
+  background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--c-primary) 22%, transparent) 50%, transparent 70%);
+}
+.inv-btn--ghost:hover {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+.inv-btn--sm {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 0.72em;
+  gap: 6px;
+}
+/* Calendar / copy-address links become outlined pill buttons */
+.inv-links {
+  gap: 0.6em;
+}
+.inv-link {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--c-primary) 55%, transparent);
+  border-radius: var(--r-btn);
+  background: color-mix(in srgb, var(--c-primary) 7%, transparent);
+  font-size: 0.72em;
+  letter-spacing: 0.14em;
+  box-shadow: 0 6px 16px -12px color-mix(in srgb, var(--c-primary) 70%, #000);
+  transition: background 0.25s, color 0.25s, transform 0.25s, border-color 0.25s;
+}
+.inv-link span {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.inv-link:hover {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+  color: var(--c-on-primary);
+  transform: translateY(-1px);
+}
+/* Contacts: name on top, labelled buttons below on phones */
+.inv-people__row {
+  flex-wrap: wrap;
+  gap: 0.7em 1em;
+}
+.inv-people__btns {
+  flex: 1 1 100%;
+  gap: 8px;
+}
+@container (min-width: 520px) {
+  .inv-people__btns {
+    flex: none;
+  }
+}
+.inv-icon-btn {
+  box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--c-primary) 70%, #000);
+}
+
+/* ---------- Keepsake cards ---------- */
+:where(.inv) .inv-events {
+  gap: 1.3em;
+}
+:where(.inv) .inv-ev {
+  position: relative;
+  padding: 2em 1.4em 1.7em;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  outline: 1px solid color-mix(in srgb, var(--c-accent) 22%, transparent);
+  outline-offset: -7px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-surface) 65%, var(--c-bg)), var(--c-bg));
+  box-shadow: 0 26px 50px -38px rgba(0, 0, 0, 0.5);
+}
+:where(.inv) .inv-sec--alt .inv-ev {
+  background: linear-gradient(180deg, var(--c-bg), color-mix(in srgb, var(--c-surface) 40%, var(--c-bg)));
+}
+/* Small diamond crest on the top rule of each card */
+:where(.inv) .inv-ev::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  transform: rotate(45deg);
+  background: var(--c-bg);
+  border: 1px solid var(--c-accent);
+}
+:where(.inv) .inv-cd__unit {
+  margin: 0 0.22em;
+  padding: 0.85em 0.5em 0.7em;
+  min-width: 4.1em;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  outline: 1px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
+  outline-offset: -5px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-surface) 70%, var(--c-bg)), var(--c-bg));
+  box-shadow: 0 16px 30px -24px rgba(0, 0, 0, 0.5);
+}
+:where(.inv) .inv-cd__unit + .inv-cd__unit {
+  border-left: 1px solid var(--c-line);
+}
+:where(.inv) .inv-gallery__item img {
+  transition: transform 1.2s var(--m-ease, ease);
+}
+:where(.inv) .inv-gallery__item:hover img {
+  transform: scale(1.04);
+}
+:where(.inv) .inv-reply {
+  box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.55);
+}
+
+/* Editorial & minimalist stay clean */
+.inv[data-tpl='modern-editorial'] .inv-ev {
+  border-width: 2px 0 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  padding: 1em 0 0;
+}
+.inv[data-tpl='modern-editorial'] .inv-ev::before,
+.inv[data-tpl='minimal-ivory'] .inv-ev::before {
+  display: none;
+}
+.inv[data-tpl='modern-editorial'] .inv-cd__unit {
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+}
+.inv[data-tpl='minimal-ivory'] .inv-ev,
+.inv[data-tpl='minimal-ivory'] .inv-cd__unit {
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.inv[data-tpl='islamic-classic'] .inv-ev::before {
+  display: none;
+}
+
+/* ---------- Template atmosphere on alternate sections ---------- */
+.inv[data-tpl='royal-navy'] .inv-sec--alt {
+  background:
+    radial-gradient(1.2px 1.2px at 12% 18%, rgba(228, 200, 142, 0.7) 50%, transparent),
+    radial-gradient(1px 1px at 78% 12%, rgba(228, 200, 142, 0.6) 50%, transparent),
+    radial-gradient(1.4px 1.4px at 64% 72%, rgba(228, 200, 142, 0.55) 50%, transparent),
+    radial-gradient(1px 1px at 28% 84%, rgba(228, 200, 142, 0.6) 50%, transparent),
+    radial-gradient(1px 1px at 90% 54%, rgba(228, 200, 142, 0.5) 50%, transparent),
+    radial-gradient(ellipse at 50% 0%, rgba(228, 200, 142, 0.1), transparent 60%),
+    var(--c-surface);
+}
+.inv[data-tpl='watercolor-blush'] .inv-sec--alt {
+  background:
+    radial-gradient(ellipse 60% 40% at 10% 10%, rgba(247, 207, 196, 0.55), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 95% 85%, rgba(232, 212, 238, 0.55), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 70% 30%, rgba(251, 227, 200, 0.45), transparent 70%),
+    var(--c-surface);
+}
+.inv[data-tpl='garden-floral'] .inv-sec--alt {
+  background:
+    radial-gradient(ellipse 55% 40% at 0% 100%, rgba(159, 176, 141, 0.22), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 100% 0%, rgba(234, 178, 170, 0.2), transparent 70%),
+    var(--c-surface);
+}
+.inv[data-tpl='vintage-rose'] .inv-sec--alt {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(227, 196, 140, 0.12), transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(0, 0, 0, 0.25), transparent 60%),
+    var(--c-surface);
+}
+
+/* ---------- Gold foil shimmer & monogram glow ---------- */
+.inv[data-foil='1'] .inv-h {
+  background: linear-gradient(100deg, var(--c-primary) 0%, var(--c-primary) 38%, color-mix(in srgb, var(--c-primary) 45%, #fff) 50%, var(--c-primary) 62%, var(--c-primary) 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: inv-foil 7s linear infinite;
+}
+@keyframes inv-foil {
+  from { background-position: 100% 0; }
+  to { background-position: -160% 0; }
+}
+.inv-mono svg {
+  animation: inv-glow 4.5s ease-in-out infinite alternate;
+}
+@keyframes inv-glow {
+  from { filter: drop-shadow(0 0 0 transparent); }
+  to { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c-primary) 45%, transparent)); }
+}
+.inv-divider svg {
+  animation: inv-breathe 5s ease-in-out infinite alternate;
+}
+@keyframes inv-breathe {
+  from { opacity: 0.75; transform: scaleX(0.96); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+/* ---------- Staggered card reveals while scrolling ---------- */
+.inv-anim .inv-ev,
+.inv-anim .inv-cd__unit,
+.inv-anim .inv-people__row,
+.inv-anim .inv-gallery__item,
+.inv-anim .inv-tl > *,
+.inv-anim .inv-book__entry {
+  transition: opacity 0.9s var(--m-ease), transform 0.9s var(--m-ease), outline-offset 1.2s var(--m-ease), border-color 1.2s;
+  transition-delay: calc(0.25s + var(--i, 0) * 0.12s);
+}
+.inv-anim:not(.is-in) .inv-ev,
+.inv-anim:not(.is-in) .inv-cd__unit,
+.inv-anim:not(.is-in) .inv-people__row,
+.inv-anim:not(.is-in) .inv-gallery__item,
+.inv-anim:not(.is-in) .inv-tl > *,
+.inv-anim:not(.is-in) .inv-book__entry {
+  opacity: 0;
+  transform: translateY(22px) scale(0.97);
+}
+/* Card frames settle into place */
+.inv-anim:not(.is-in) .inv-ev,
+.inv-anim:not(.is-in) .inv-cd__unit {
+  outline-offset: -1px;
+  border-color: transparent;
+}
+.inv-anim :is(.inv-ev, .inv-cd__unit, .inv-people__row, .inv-gallery__item, .inv-tl > *, .inv-book__entry):nth-child(2) { --i: 1; }
+.inv-anim :is(.inv-ev, .inv-cd__unit, .inv-people__row, .inv-gallery__item, .inv-tl > *, .inv-book__entry):nth-child(3) { --i: 2; }
+.inv-anim :is(.inv-ev, .inv-cd__unit, .inv-people__row, .inv-gallery__item, .inv-tl > *, .inv-book__entry):nth-child(4) { --i: 3; }
+.inv-anim :is(.inv-ev, .inv-cd__unit, .inv-people__row, .inv-gallery__item, .inv-tl > *, .inv-book__entry):nth-child(5) { --i: 4; }
+.inv-anim :is(.inv-ev, .inv-cd__unit, .inv-people__row, .inv-gallery__item, .inv-tl > *, .inv-book__entry):nth-child(n + 6) { --i: 5; }
+
+/* ---------- Respect motion settings ---------- */
+.inv[data-motion='off'] .inv-bq__sway,
+.inv[data-motion='off'] .inv-btn::after,
+.inv[data-motion='off'] .inv-h,
+.inv[data-motion='off'] .inv-mono svg,
+.inv[data-motion='off'] .inv-divider svg,
+.inv[data-decor='off'] .inv-btn::after,
+.inv[data-decor='off'] .inv-h,
+.inv[data-decor='off'] .inv-mono svg,
+.inv[data-decor='off'] .inv-divider svg {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inv-bq__sway,
+  .inv-btn::after,
+  .inv[data-foil='1'] .inv-h,
+  .inv-mono svg,
+  .inv-divider svg {
+    animation: none !important;
+  }
+  .inv-anim .inv-ev,
+  .inv-anim .inv-cd__unit,
+  .inv-anim .inv-people__row,
+  .inv-anim .inv-gallery__item,
+  .inv-anim .inv-tl > *,
+  .inv-anim .inv-book__entry {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* In the studio the preview redraws on every edit: skip the bloom-in there */
+.inv[data-mode='editor'] .inv-bq__sway {
+  animation: inv-sway 9s ease-in-out infinite alternate;
+}

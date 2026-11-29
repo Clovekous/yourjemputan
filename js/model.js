@@ -284,7 +284,7 @@
       publishedAt: null,
       published: null,
       theme: clone(tpl.theme),
-      music: { enabled: false, source: 'library', trackId: null, assetId: null, volume: 0.6, loop: true, fade: true },
+      music: { enabled: false, source: 'library', trackId: null, assetId: null, youtubeUrl: '', ytStart: '', ytEnd: '', volume: 0.6, loop: true, fade: true },
       order: SECTION_ORDER.slice(),
       sections: {},
       content,

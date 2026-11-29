@@ -317,6 +317,25 @@
         : 'Enter a valid number, e.g. +673 712 3456',
     date: (v) => (!v || !isNaN(new Date(v + 'T00:00:00').getTime()) ? '' : 'Enter a valid date.'),
     hex: (v) => (util.isHex(v) ? '' : 'Use a 6-digit hex colour, e.g. #B08D57'),
+    youtube: (v) => (!String(v || '').trim() || util.youtubeId(v) ? '' : 'Paste a YouTube link, e.g. https://youtu.be/…'),
+    clock: (v) => (!String(v || '').trim() || util.parseClock(v) != null ? '' : 'Use minutes:seconds, e.g. 1:05'),
+  };
+
+  /** The 11-character video id from any common YouTube link (or a bare id). */
+  util.youtubeId = (v) => {
+    const s = String(v || '').trim();
+    if (/^[\w-]{11}$/.test(s)) return s;
+    const m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/i.exec(s);
+    return m ? m[1] : '';
+  };
+  /** "1:05", "01:02:03" or "65" → seconds; '' → 0; invalid → null. */
+  util.parseClock = (v) => {
+    const s = String(v ?? '').trim();
+    if (!s) return 0;
+    if (!/^\d{1,3}(:\d{1,2}){0,2}$/.test(s)) return null;
+    const parts = s.split(':').map(Number);
+    if (parts.slice(1).some((n) => n > 59)) return null;
+    return parts.reduce((t, n) => t * 60 + n, 0);
   };
 
   SK.util = util;

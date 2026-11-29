@@ -30,6 +30,7 @@
       `<radialGradient id="${id}petal" cx=".5" cy=".85" r=".9"><stop offset="0" stop-color="${pal.deep}"/><stop offset=".55" stop-color="${pal.mid}"/><stop offset="1" stop-color="${pal.light}"/></radialGradient>` +
       `<radialGradient id="${id}petal2" cx=".5" cy=".9" r="1"><stop offset="0" stop-color="${pal.mid}"/><stop offset="1" stop-color="${pal.light}"/></radialGradient>` +
       `<linearGradient id="${id}leaf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${pal.leafDeep}"/><stop offset="1" stop-color="${pal.leaf}"/></linearGradient>` +
+      `<radialGradient id="${id}euc" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="${pal.euc || '#b9c8bb'}"/><stop offset="1" stop-color="${pal.eucDeep || '#7d9384'}"/></radialGradient>` +
       `</defs>`
     );
   }
@@ -97,38 +98,116 @@
     return s + `</g>`;
   }
 
-  /** A corner bouquet. `flip` mirrors it for opposite corners. */
-  function cluster(id, pal, seed, { scale = 1, kind = 'rose' } = {}) {
+  /** Eucalyptus spray: arching stem with paired round leaves, largest near the base. */
+  function eucalyptus(id, x, y, len, ang, seed) {
     const R = rng(seed);
-    let s = `<g transform="scale(${scale})">`;
-    // leaves first
-    const L = [[40, 150, 90, -30], [150, 40, 85, -70], [20, 100, 70, 10], [110, 20, 70, -95], [150, 120, 70, -40], [90, 165, 60, 5], [185, 80, 55, -60]];
-    L.forEach(([x, y, len, a]) => (s += leaf(id, x, y, len, a + (R() - 0.5) * 16)));
-    s += `<path d="M10 190C60 150 120 110 200 20" stroke="url(#${id}leaf)" stroke-width="2" fill="none" opacity=".7"/>`;
-    if (kind === 'peony') {
-      s += peony(id, 75, 75, 62, seed);
-      s += rose(id, 150, 115, 34, 40);
-      s += rose(id, 115, 160, 22, 10);
-    } else if (kind === 'hydrangea') {
-      s += hydrangea(id, 80, 80, 58, seed, pal.blue || '#7f9bd0');
-      s += rose(id, 150, 120, 36, 20);
-      s += rose(id, 120, 165, 24, 70);
-    } else {
-      s += rose(id, 72, 72, 56, 15);
-      s += rose(id, 145, 118, 36, 60);
-      s += rose(id, 110, 165, 24, 120);
+    let s = `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(ang)})">`;
+    s += `<path d="M0 0Q${f(len * 0.5)} ${f(-len * 0.08)} ${f(len)} ${f(len * 0.04)}" stroke="url(#${id}leaf)" stroke-width="1.6" fill="none"/>`;
+    const n = 7;
+    for (let i = 1; i <= n; i++) {
+      const t = i / (n + 1);
+      const px = len * t;
+      const py = -len * 0.08 * Math.sin(Math.PI * t);
+      const r = (1 - t * 0.55) * len * 0.085;
+      const side = i % 2 ? -1 : 1;
+      s += `<ellipse cx="${f(px)}" cy="${f(py + side * r * 0.95)}" rx="${f(r)}" ry="${f(r * 0.88)}" fill="url(#${id}euc)" opacity="${f(0.82 + R() * 0.18)}"/>`;
+      s += `<ellipse cx="${f(px + r * 0.15)}" cy="${f(py + side * r * 0.95)}" rx="${f(r * 0.45)}" ry="${f(r * 0.32)}" fill="#fff" opacity=".12"/>`;
     }
-    s += bud(id, 190, 60, 14, 35) + bud(id, 30, 175, 12, -40) + bud(id, 175, 160, 11, 120);
-    s += babysBreath(175, 30, seed + 7, 12, 46) + babysBreath(35, 130, seed + 11, 10, 36);
     return s + `</g>`;
+  }
+  /** Fern frond: fine stem with many narrow leaflets. */
+  function fern(id, x, y, len, ang) {
+    let s = `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(ang)})" fill="url(#${id}leaf)">`;
+    s += `<path d="M0 0Q${f(len * 0.5)} ${f(-len * 0.06)} ${f(len)} 0" stroke="url(#${id}leaf)" stroke-width="1.2" fill="none"/>`;
+    const n = 11;
+    for (let i = 1; i <= n; i++) {
+      const t = i / (n + 1);
+      const px = len * t;
+      const l = (1 - t * 0.7) * len * 0.2;
+      s += `<path d="M${f(px)} ${f(-len * 0.03)}q${f(l * 0.35)} ${f(-l * 0.5)} ${f(l * 0.25)} ${f(-l)}q${f(-l * 0.3)} ${f(l * 0.4)} ${f(-l * 0.25)} ${f(l)}Z" opacity=".9"/>`;
+      s += `<path d="M${f(px)} ${f(len * 0.03)}q${f(l * 0.35)} ${f(l * 0.5)} ${f(l * 0.25)} ${f(l)}q${f(-l * 0.3)} ${f(-l * 0.4)} ${f(-l * 0.25)} ${f(-l)}Z" opacity=".75"/>`;
+    }
+    return s + `</g>`;
+  }
+  /** Berry sprig: tiny glossy berries on hair-thin stems. */
+  function berries(id, x, y, seed, color) {
+    const R = rng(seed);
+    let s = `<g transform="translate(${f(x)} ${f(y)})">`;
+    for (let i = 0; i < 7; i++) {
+      const bx = (R() - 0.5) * 34;
+      const by = (R() - 0.5) * 30;
+      s += `<path d="M0 0L${f(bx)} ${f(by)}" stroke="url(#${id}leaf)" stroke-width=".8" opacity=".7"/>`;
+      s += `<circle cx="${f(bx)}" cy="${f(by)}" r="${f(3 + R() * 1.6)}" fill="${color}"/><circle cx="${f(bx - 1)}" cy="${f(by - 1)}" r="1" fill="#fff" opacity=".6"/>`;
+    }
+    return s + `</g>`;
+  }
+  /** Ranunculus: tight concentric petal rings. */
+  function ranunculus(id, cx, cy, r) {
+    let s = `<g transform="translate(${f(cx)} ${f(cy)})" filter="url(#${id}wc)"><circle r="${f(r)}" fill="url(#${id}petal2)"/>`;
+    for (let i = 1; i < 6; i++) s += `<circle r="${f(r * (1 - i * 0.16))}" fill="url(#${id}petal)" stroke="rgba(255,255,255,.28)" stroke-width="1" opacity="${f(0.55 + i * 0.08)}"/>`;
+    return s + `<circle r="${f(r * 0.12)}" fill="#4d5a2c" opacity=".55"/></g>`;
+  }
+  /** Gold-outline leaf accent for the luxurious templates. */
+  function goldLeaf(id, x, y, len, ang) {
+    const h = len * 0.3;
+    return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(ang)})" fill="none" stroke="url(#${id}gold)" stroke-width="1.1"><path d="M0 0C${f(len * 0.3)} ${f(-h)} ${f(len * 0.72)} ${f(-h)} ${f(len)} 0C${f(len * 0.72)} ${f(h)} ${f(len * 0.3)} ${f(h)} 0 0Z"/><path d="M2 0H${f(len * 0.85)}" stroke-width=".7"/></g>`;
+  }
+
+  /**
+   * Corner bouquet, composed to sit fully inside a 260 × 260 box with its
+   * heart in the top-left corner and greenery sweeping out right and down.
+   */
+  function bouquet(id, pal, seed, { kind = 'rose', gold = false } = {}) {
+    const R = rng(seed);
+    let s = '';
+    // Greenery underlayer
+    s += eucalyptus(id, 30, 40, 220, 4 + R() * 6, seed + 1);
+    s += eucalyptus(id, 36, 30, 215, 84 - R() * 6, seed + 2);
+    s += fern(id, 46, 46, 175, 40 + (R() - 0.5) * 8);
+    [[40, 120, 82, 62], [118, 36, 80, 8], [26, 70, 70, 74], [70, 26, 72, 18], [150, 105, 66, 30], [100, 150, 64, 56], [176, 60, 56, 14], [60, 178, 56, 76]].forEach(
+      ([x, y, len, a]) => (s += leaf(id, x, y, len, a + (R() - 0.5) * 10))
+    );
+    if (gold) {
+      s += goldLeaf(id, 150, 40, 72, 6) + goldLeaf(id, 40, 150, 72, 84) + goldLeaf(id, 140, 150, 54, 42);
+    }
+    // Flowers
+    if (kind === 'peony') {
+      s += peony(id, 76, 76, 58, seed);
+      s += rose(id, 150, 72, 32, 40);
+      s += rose(id, 72, 152, 30, 10);
+      s += ranunculus(id, 128, 128, 22);
+    } else if (kind === 'hydrangea') {
+      s += hydrangea(id, 78, 78, 56, seed, pal.blue || '#7f9bd0');
+      s += rose(id, 152, 82, 32, 20);
+      s += rose(id, 82, 152, 30, 70);
+      s += ranunculus(id, 136, 136, 20);
+    } else {
+      s += rose(id, 76, 76, 52, 15);
+      s += peony(id, 150, 76, 32, seed + 5);
+      s += rose(id, 76, 150, 34, 60);
+      s += ranunculus(id, 130, 130, 22);
+    }
+    s += bud(id, 206, 52, 13, 40) + bud(id, 52, 210, 12, -40) + bud(id, 184, 112, 10, 70);
+    s += berries(id, 196, 150, seed + 3, pal.berry || pal.deep) + berries(id, 150, 196, seed + 4, pal.berry || pal.deep);
+    s += babysBreath(200, 26, seed + 7, 14, 40) + babysBreath(26, 200, seed + 11, 14, 40) + babysBreath(112, 112, seed + 13, 8, 70);
+    return s;
+  }
+  /** One bouquet as its own SVG; the viewBox leaves room so nothing is clipped. */
+  function bouquetSVG(pal, seed, opts) {
+    const id = nid();
+    return `<svg class="inv-bq__svg" viewBox="-12 -12 284 284" aria-hidden="true" focusable="false">${defs(id, pal)}${bouquet(id, pal, seed, opts)}</svg>`;
+  }
+  /** Corner-anchored bouquet for covers: never sliced by the screen's shape. */
+  function corner(pos, pal, seed, opts, size = '') {
+    return `<div class="inv-bq inv-bq--${pos}${size ? ' inv-bq--' + size : ''}"><div class="inv-bq__sway">${bouquetSVG(pal, seed, opts)}</div></div>`;
   }
 
   /* ---------- Palettes for painted flowers ---------- */
   const PAL = {
-    blush: { light: '#fbe4df', mid: '#eab2aa', deep: '#c97f7c', leaf: '#9fb08d', leafDeep: '#5d7350' },
-    crimson: { light: '#e88a8f', mid: '#b52f42', deep: '#6e0f1f', leaf: '#6f8a5e', leafDeep: '#2f4429' },
-    peach: { light: '#fde7d6', mid: '#f4b9a0', deep: '#d98a7a', leaf: '#a9b98f', leafDeep: '#6d8058' },
-    ivory: { light: '#ffffff', mid: '#f3ece1', deep: '#d9ccb6', leaf: '#8ea38a', leafDeep: '#4b6150', blue: '#8aa6d8' },
+    blush: { light: '#fbe4df', mid: '#eab2aa', deep: '#c97f7c', leaf: '#9fb08d', leafDeep: '#5d7350', euc: '#c3d1c3', eucDeep: '#7f978a', berry: '#b4646a' },
+    crimson: { light: '#e88a8f', mid: '#b52f42', deep: '#6e0f1f', leaf: '#6f8a5e', leafDeep: '#2f4429', euc: '#9fb3a2', eucDeep: '#56705f', berry: '#e3c48c' },
+    peach: { light: '#fde7d6', mid: '#f4b9a0', deep: '#d98a7a', leaf: '#a9b98f', leafDeep: '#6d8058', euc: '#c9d5c6', eucDeep: '#8aa08f', berry: '#d9967f' },
+    ivory: { light: '#ffffff', mid: '#f3ece1', deep: '#d9ccb6', leaf: '#8ea38a', leafDeep: '#4b6150', blue: '#8aa6d8', euc: '#b8c9c4', eucDeep: '#6f8a86', berry: '#e4c88e' },
   };
 
   /* ---------- Frames & motifs ---------- */
@@ -177,14 +256,27 @@
     });
     return s + `</g>`;
   }
-  function botanicalLine(color) {
-    return (
-      `<g fill="none" stroke="${color}" stroke-width="1.1" stroke-linecap="round" opacity=".55">` +
-      `<path d="M330 700C300 600 290 520 300 430"/>` +
-      `<path d="M300 430C290 400 270 385 250 380M303 480C320 455 340 448 360 450M297 540C275 520 255 515 235 520M307 600C325 580 345 575 362 580"/>` +
-      `<path d="M250 380C255 365 270 362 278 372S265 392 250 380ZM360 450C356 435 342 432 335 442S348 460 360 450ZM235 520C238 505 252 500 260 510S248 530 235 520ZM362 580C358 565 344 562 337 572S350 590 362 580Z"/>` +
-      `<path d="M300 430C296 405 300 385 312 372C324 385 322 410 300 430Z"/></g>`
-    );
+  /** Fine-line olive branch in a corner (Minimal Ivory): two arching stems with outlined leaves. */
+  function lineCorner(pos, color, seed) {
+    const R = rng(seed);
+    const branch = (x, y, len, ang, n) => {
+      let g = `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M0 0Q${f(len * 0.5)} ${f(-len * 0.12)} ${len} 0"/>`;
+      for (let i = 1; i <= n; i++) {
+        const t = i / (n + 1);
+        const px = len * t;
+        const py = -len * 0.12 * Math.sin(Math.PI * t) * 0.9;
+        const l = (1 - t * 0.5) * 30;
+        const side = i % 2 ? -1 : 1;
+        g += `<path transform="translate(${f(px)} ${f(py)}) rotate(${f(side * (38 + R() * 14))})" d="M0 0C${f(l * 0.3)} ${f(-l * 0.28)} ${f(l * 0.75)} ${f(-l * 0.28)} ${f(l)} 0C${f(l * 0.75)} ${f(l * 0.28)} ${f(l * 0.3)} ${f(l * 0.28)} 0 0Z"/>`;
+      }
+      return g + `</g>`;
+    };
+    let dots = '';
+    for (let i = 0; i < 6; i++) dots += `<circle cx="${f(150 + R() * 80)}" cy="${f(30 + R() * 50)}" r="${f(1.4 + R())}" fill="${color}" stroke="none"/>`;
+    const svg =
+      `<svg class="inv-bq__svg" viewBox="-12 -12 284 284" aria-hidden="true" focusable="false"><g fill="none" stroke="${color}" stroke-width="1.05" stroke-linecap="round" opacity=".6">` +
+      branch(14, 22, 236, 8, 9) + branch(22, 14, 226, 80, 9) + branch(30, 30, 150, 42, 6) + `</g><g opacity=".45">${dots}</g></svg>`;
+    return `<div class="inv-bq inv-bq--line inv-bq--${pos}"><div class="inv-bq__sway">${svg}</div></div>`;
   }
 
   /* ---------- Full cover compositions (viewBox 400 x 760) ---------- */
@@ -212,55 +304,43 @@
           `<g fill="none" stroke="url(#${id}gold)" stroke-width="1" opacity=".8"><path d="M40 720H120M280 720H360M60 735H340"/></g>`
       );
     },
-    gardenFloral: () => {
-      const id = nid();
-      return svgWrap(id, PAL.blush, `<g transform="translate(-30 -30)">${cluster(id, PAL.blush, 11, { kind: 'peony' })}</g><g transform="translate(430 790) rotate(180)">${cluster(id, PAL.blush, 23)}</g>`);
-    },
+    gardenFloral: () => corner('tl', PAL.blush, 11, { kind: 'peony' }) + corner('br', PAL.blush, 23) + corner('tr', PAL.blush, 29, { kind: 'rose' }, 'sm'),
     vintageRose: () => {
       const id = nid();
       return svgWrap(
         id,
         PAL.crimson,
-        `<g transform="translate(30 52)">${ovalFrame(id, 340, 640)}</g>` +
-          `<g transform="translate(-40 590) scale(.85)">${cluster(id, PAL.crimson, 5)}</g>` +
-          `<g transform="translate(436 190) rotate(180) scale(.75)">${cluster(id, PAL.crimson, 9)}</g>`
-      );
+        `<g transform="translate(30 52)">${ovalFrame(id, 340, 640)}</g>`
+      ) + corner('bl', PAL.crimson, 5, { gold: true }) + corner('tr', PAL.crimson, 9, { kind: 'peony', gold: true });
     },
     watercolor: () => {
       const id = nid();
       return svgWrap(
         id,
         PAL.peach,
-        wash(id, ['#f7cfc4', '#e8d4ee', '#fbe3c8', '#d9e6d2', '#f3c6cf'], 7) +
-          `<g transform="translate(-40 -36)">${cluster(id, PAL.peach, 31, { kind: 'peony' })}</g>` +
-          `<g transform="translate(440 800) rotate(180) scale(.9)">${cluster(id, PAL.peach, 37)}</g>`
-      );
+        wash(id, ['#f7cfc4', '#e8d4ee', '#fbe3c8', '#d9e6d2', '#f3c6cf'], 7)
+      ) + corner('tl', PAL.peach, 31, { kind: 'peony' }) + corner('br', PAL.peach, 37);
     },
     navyOval: () => {
       const id = nid();
       return svgWrap(
         id,
         PAL.ivory,
-        `<g transform="translate(30 52)">${ovalFrame(id, 340, 640)}</g>` +
-          `<g transform="translate(250 -20) scale(.85)">${cluster(id, PAL.ivory, 13, { kind: 'hydrangea' })}</g>` +
-          `<g transform="translate(150 790) rotate(180) scale(.8)">${cluster(id, PAL.ivory, 17, { kind: 'hydrangea' })}</g>`
-      );
+        `<g transform="translate(30 52)">${ovalFrame(id, 340, 640)}</g>`
+      ) + corner('tr', PAL.ivory, 13, { kind: 'hydrangea', gold: true }) + corner('bl', PAL.ivory, 17, { kind: 'hydrangea', gold: true });
     },
     lanterns: () => {
       const id = nid();
       return svgWrap(id, PAL.blush, lantern(id, 70, 70, 22) + lantern(id, 130, 30, 16) + lantern(id, 270, 40, 18) + lantern(id, 330, 85, 24));
     },
-    botanical: (th) => {
-      const id = nid();
-      return svgWrap(id, PAL.blush, `<g transform="translate(70 150)">${botanicalLine(th.text || '#2b2824')}</g>`);
-    },
+    botanical: (th) => lineCorner('tl', th.text || '#2b2824', 3) + lineCorner('br', th.text || '#2b2824', 8),
   };
 
   /** Small corner sprig used on alternate sections. */
   function sprig(kind) {
-    const id = nid();
     const pal = PAL[kind] || PAL.blush;
-    return `<svg class="inv-sprig__svg" viewBox="0 0 220 220" aria-hidden="true" focusable="false">${defs(id, pal)}${cluster(id, pal, 41, { kind: kind === 'ivory' ? 'hydrangea' : 'rose' })}</svg>`;
+    const gold = kind === 'crimson' || kind === 'ivory';
+    return `<div class="inv-bq__sway">${bouquetSVG(pal, 41, { kind: kind === 'ivory' ? 'hydrangea' : 'rose', gold })}</div>`;
   }
 
   /* ---------- Monograms: initials inside a template-specific emblem ---------- */
