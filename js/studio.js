@@ -864,6 +864,7 @@
             desc: 'Have your own wedding logo or monogram? Upload it and it replaces the design’s monogram on the cover and closing.',
             fields: [
               { type: 'image', path: 'content.cover.logoId', label: 'Logo', maxPx: 900, alpha: true, hint: 'A PNG with a transparent background looks best.' },
+              { type: 'range', path: 'content.cover.logoScale', label: 'Logo size', min: 0.5, max: 2, step: 0.05, fmt: 'pct', showIf: (pp) => !!pp.content.cover.logoId },
             ],
           },
           {

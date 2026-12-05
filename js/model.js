@@ -126,6 +126,7 @@
         showDate: true,
         imageId: null,
         logoId: null,
+        logoScale: 1,
       },
       intro: {
         showBismillah: true,

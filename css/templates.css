@@ -4211,8 +4211,8 @@
 }
 .inv-logo img {
   width: auto;
-  max-width: min(200px, 60%);
-  max-height: 140px;
+  max-width: min(calc(200px * var(--logo-s, 1)), 90%);
+  max-height: calc(140px * var(--logo-s, 1));
   object-fit: contain;
 }
 .inv-cover__mono.inv-logo {
@@ -4699,7 +4699,8 @@
 }
 .inv[data-tpl='mh-greenery'] .inv-logo img {
   mix-blend-mode: multiply; /* a logo on white prints straight onto the cream card */
-  max-width: min(120px, 40%);
+  max-width: min(calc(120px * var(--logo-s, 1)), 90%);
+  max-height: calc(120px * var(--logo-s, 1));
 }
 .inv[data-tpl='mh-greenery'] .inv-cover__eyebrow {
   font-family: var(--f-body);
@@ -4718,10 +4719,11 @@
   color: var(--c-primary);
 }
 .inv[data-tpl='mh-greenery'] .inv-cover__names .inv-amp {
-  font-family: var(--f-script);
+  font-family: var(--f-display);
+  font-style: italic;
   text-transform: none;
-  font-size: 0.4em;
-  line-height: 1.6;
+  font-size: 0.6em;
+  line-height: 1.3;
   color: var(--c-accent);
 }
 .inv[data-tpl='mh-greenery'] .inv-cover .inv-divider {
@@ -4762,4 +4764,11 @@
 .inv[data-tpl='mh-greenery'] .inv-h {
   text-transform: uppercase;
   letter-spacing: 0.08em;
+}
+
+/* Pinyon's ampersand reads as broken: use the display serif's italic "&" */
+.inv[data-tpl='mh-greenery'] .inv-couple__amp span,
+.inv[data-tpl='mh-greenery'] .inv-closing__names .inv-amp {
+  font-family: var(--f-display);
+  font-style: italic;
 }

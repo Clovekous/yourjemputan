@@ -254,7 +254,10 @@
   /** The couple's uploaded wedding logo, else the template's generated monogram. */
   function monogramHTML(x, cls) {
     const logo = x.c.cover && asset(x.c.cover.logoId);
-    if (logo) return `<div class="inv-logo ${cls || ''}"><img src="${esc(logo)}" alt="" decoding="async"></div>`;
+    if (logo) {
+      const s = Math.min(2, Math.max(0.5, +x.c.cover.logoScale || 1));
+      return `<div class="inv-logo ${cls || ''}" style="--logo-s:${s}"><img src="${esc(logo)}" alt="" decoding="async"></div>`;
+    }
     if (!SK.Art || !x.tpl.monogram) return '';
     const [a, b] = couplePair(x.c);
     return `<div class="inv-mono ${cls || ''}" aria-hidden="true">${SK.Art.monogram(x.tpl.monogram, a.nick, b.nick)}</div>`;
