@@ -864,7 +864,7 @@
             title: 'Wedding logo',
             desc: 'Have your own wedding logo or monogram? Upload it and it replaces the design’s monogram on the cover and closing.',
             fields: [
-              { type: 'image', path: 'content.cover.logoId', label: 'Logo', maxPx: 900, alpha: true, hint: 'A PNG with a transparent background looks best.' },
+              { type: 'image', path: 'content.cover.logoId', label: 'Logo', maxPx: 900, alpha: true, hint: 'A plain white background is removed automatically. A transparent PNG works too.' },
               { type: 'range', path: 'content.cover.logoScale', label: 'Logo size', min: 0.5, max: 2, step: 0.05, fmt: 'pct', showIf: (pp) => !!pp.content.cover.logoId },
             ],
           },
@@ -1482,6 +1482,50 @@
   }
 
   /** Validate, downscale and re-encode an image before storing it. */
+  /**
+   * A logo saved on a plain white background (no transparency): turn the white
+   * into transparency, keeping soft edges ("colour to alpha"). Returns true if done.
+   */
+  function knockOutWhite(ctx, w, h) {
+    let img;
+    try {
+      img = ctx.getImageData(0, 0, w, h);
+    } catch (e) {
+      return false;
+    }
+    const d = img.data;
+    // Leave it alone if it already has transparency
+    for (let i = 3; i < d.length; i += 4 * 7) if (d[i] < 250) return false;
+    // Only when the border is (near) white
+    let edge = 0;
+    let white = 0;
+    const check = (x, y) => {
+      const i = (y * w + x) * 4;
+      edge++;
+      if (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232) white++;
+    };
+    for (let x = 0; x < w; x += 3) check(x, 0), check(x, h - 1);
+    for (let y = 0; y < h; y += 3) check(0, y), check(w - 1, y);
+    if (!edge || white / edge < 0.9) return false;
+    for (let i = 0; i < d.length; i += 4) {
+      // Treat anything this light as paper
+      const r = d[i] > 245 ? 255 : d[i];
+      const g = d[i + 1] > 245 ? 255 : d[i + 1];
+      const b = d[i + 2] > 245 ? 255 : d[i + 2];
+      const a = Math.max(255 - r, 255 - g, 255 - b) / 255;
+      if (a <= 0) {
+        d[i + 3] = 0;
+        continue;
+      }
+      d[i] = Math.round(255 - (255 - r) / a);
+      d[i + 1] = Math.round(255 - (255 - g) / a);
+      d[i + 2] = Math.round(255 - (255 - b) / a);
+      d[i + 3] = Math.round(a * 255);
+    }
+    ctx.putImageData(img, 0, 0);
+    return true;
+  }
+
   async function storeImage(file, maxPx, { alpha = false } = {}) {
     if (!/^image\/(jpeg|png|webp|gif)$/i.test(file.type)) throw new Error(`“${file.name}” isn’t a supported image. Use JPG, PNG or WebP.`);
     if (file.size > IMG_MAX_BYTES) throw new Error(`“${file.name}” is larger than 15 MB.`);
@@ -1503,9 +1547,10 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+    const keyed = alpha && knockOutWhite(ctx, canvas.width, canvas.height);
     // Logos keep their transparent background (PNG); photos become compact JPEGs
     const blob = await new Promise((r) => (alpha ? canvas.toBlob(r, 'image/png') : canvas.toBlob(r, 'image/jpeg', 0.84)));
-    const out = blob && (blob.size < file.size || s < 1) ? blob : file;
+    const out = blob && (keyed || blob.size < file.size || s < 1) ? blob : file;
     return Assets.put(out, { name: file.name });
   }
 
