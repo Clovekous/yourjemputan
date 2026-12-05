@@ -609,7 +609,15 @@
     const motionOn = !p.theme.motion || p.theme.motion.enabled !== false;
     const anim = motionOn ? s.animation || 'none' : 'none';
     const instant = anim === 'none' || st.seen.has(id) || opts.noAnim;
-    const styles = [`--sp:${Math.max(8, +s.spacing || 56)}px`, `--ss:${+s.fontScale || 1}`];
+    const styles = [`--sp:${Math.max(8, +s.spacing || 56)}px`, `--ss:${Math.min(1.5, Math.max(0.7, +s.fontScale || 1))}`];
+    const okFont = (n) => n && SK.Templates.FONTS.some((f) => f.name === n);
+    if (okFont(s.headingFont)) styles.push(`--f-display:${SK.Templates.fontStack(s.headingFont)}`);
+    if (okFont(s.bodyFont)) styles.push(`--f-body:${SK.Templates.fontStack(s.bodyFont)}`, `font-family:${SK.Templates.fontStack(s.bodyFont)}`);
+    if (okFont(s.scriptFont)) styles.push(`--f-script:${SK.Templates.fontStack(s.scriptFont)}`);
+    const lh = +s.lineHeight >= 1 ? Math.min(2.4, +s.lineHeight) : 0;
+    const ls = +s.letterSpacing > 0 ? Math.min(0.3, +s.letterSpacing) : 0;
+    if (lh) styles.push(`--lh:${lh}`);
+    if (ls) styles.push(`--ls:${ls}em`);
     let bg = '';
     if (s.bgType === 'color' && SK.util.isHex(s.bgColor)) {
       styles.push(`background:${s.bgColor}`);
@@ -625,7 +633,9 @@
       'inv-sec--' + id,
       id === 'cover' ? 'inv-cover' : '',
       alt ? 'inv-sec--alt' : '',
-      'inv-al-' + (s.align || 'center'),
+      'inv-al-' + (['left', 'center', 'right', 'justify'].includes(s.align) ? s.align : 'center'),
+      lh ? 'has-lh' : '',
+      ls ? 'has-ls' : '',
       anim !== 'none' ? 'inv-anim inv-anim--' + anim : '',
       instant ? 'is-in' : '',
       opts.mode === 'editor' && opts.selected === id ? 'is-selected' : '',

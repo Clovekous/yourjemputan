@@ -559,6 +559,11 @@
       align: t.style.align,
       spacing: t.style.spacing,
       fontScale: 1,
+      lineHeight: 0, // 0 = the design's own line spacing
+      letterSpacing: 0, // 0 = the design's own letter spacing
+      headingFont: '', // '' = the design's fonts
+      bodyFont: '',
+      scriptFont: '',
       bgType: 'default',
       bgColor: t.theme.surface,
       bgImageId: null,

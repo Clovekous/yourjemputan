@@ -373,6 +373,8 @@
   function rangeFmt(f, v) {
     if (f.fmt === 'px') return Math.round(v) + 'px';
     if (f.fmt === 'pct') return Math.round(v * 100) + '%';
+    if (f.fmt === 'lh') return +v >= 1 ? (+v).toFixed(2).replace(/0$/, '') + '×' : 'Design';
+    if (f.fmt === 'ls') return +v > 0 ? '+' + Math.round(v * 100) + '%' : 'Design';
     if (f.fmt === 'sec') return (+v).toFixed(1).replace(/\.0$/, '') + 's';
     if (f.fmt === 'guests') return v + (v === 1 ? ' guest' : ' guests');
     return String(v);
@@ -461,8 +463,8 @@
           `</div>${hint}</div>`
         );
       case 'range': {
-        const num = +v;
-        const pct = ((num - f.min) / (f.max - f.min)) * 100;
+        const num = Number.isFinite(+v) ? +v : f.min;
+        const pct = Math.min(100, Math.max(0, ((num - f.min) / (f.max - f.min)) * 100));
         return (
           `<div class="fld"><div class="fld__label-row"><label for="${id}">${label}</label><output class="fld__value" id="${id}-out" for="${id}">${esc(rangeFmt(f, num))}</output></div>` +
           `<input type="range" class="sk-range" ${attrs} data-kind="num" data-fmt="${f.fmt || ''}" min="${f.min}" max="${f.max}" step="${f.step}" value="${num}" style="--pct:${pct}%">${hint}</div>`
@@ -1258,10 +1260,21 @@
               { value: 'left', label: 'Left', icon: 'align-left', iconOnly: true },
               { value: 'center', label: 'Centre', icon: 'align-center', iconOnly: true },
               { value: 'right', label: 'Right', icon: 'align-right', iconOnly: true },
+              { value: 'justify', label: 'Justify', icon: 'align-justify', iconOnly: true },
             ],
           },
           { type: 'range', path: `${base}.spacing`, label: 'Section spacing', min: 16, max: 128, step: 4, fmt: 'px', showIf: () => id !== 'cover' },
-          { type: 'range', path: `${base}.fontScale`, label: 'Text size', min: 0.85, max: 1.25, step: 0.01, fmt: 'pct' },
+        ],
+      },
+      {
+        title: 'Text',
+        fields: [
+          { type: 'range', path: `${base}.fontScale`, label: 'Text size', min: 0.7, max: 1.5, step: 0.01, fmt: 'pct' },
+          { type: 'range', path: `${base}.lineHeight`, label: 'Line spacing', min: 0.95, max: 2.4, step: 0.05, fmt: 'lh', hint: 'Space between lines of text. All the way left keeps the design’s spacing.' },
+          { type: 'range', path: `${base}.letterSpacing`, label: 'Letter spacing', min: 0, max: 0.3, step: 0.01, fmt: 'ls', hint: 'Space between letters. All the way left keeps the design’s spacing.' },
+          { type: 'font', path: `${base}.headingFont`, label: 'Heading font', allowDefault: true },
+          { type: 'font', path: `${base}.bodyFont`, label: 'Body text font', allowDefault: true },
+          { type: 'font', path: `${base}.scriptFont`, label: 'Names font', allowDefault: true, hint: 'Used for the couple’s names in this section.' },
         ],
       },
       {

@@ -75,6 +75,13 @@
   text-align: right;
   --jc: flex-end;
 }
+/* Justify: paragraphs fill the width; short lines (headings, names) stay centred */
+.inv-al-justify {
+  text-align: justify;
+  text-align-last: center;
+  hyphens: auto;
+  --jc: center;
+}
 .inv-sec--alt {
   background: var(--c-surface);
 }
@@ -4818,4 +4825,12 @@
   font-size: 0.95em;
   line-height: 1.1;
   color: var(--c-accent);
+}
+
+/* ---------- Per-section text spacing (Style → Text) ---------- */
+.inv-sec.has-lh :is(p, li, blockquote, h1, h2, h3, .inv-hosts__given, .inv-hosts__lineage) {
+  line-height: var(--lh) !important;
+}
+.inv-sec.has-ls :is(p, li, blockquote, h1, h2, h3, cite, .inv-btn, .inv-link) {
+  letter-spacing: var(--ls) !important;
 }
