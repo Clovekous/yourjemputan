@@ -288,7 +288,11 @@
         : '') +
       floraHTML(tpl.flora && tpl.flora.cover, 'is-cover');
     const frame = tpl.frame
-      ? `<div class="inv-frame inv-frame--${esc(tpl.frame)}" aria-hidden="true">${tpl.frame === 'ornate' && SK.Art && SK.Art.frame ? SK.Art.frame('ornate') : ''}</div>`
+      ? `<div class="inv-frame inv-frame--${esc(tpl.frame)}" aria-hidden="true">${tpl.frame === 'ornate' && SK.Art && SK.Art.frame ? SK.Art.frame('ornate') : ''}` +
+        (tpl.frameArt || [])
+          .map((it) => `<img class="inv-frame__art inv-frame__art--${esc(it.at)}" src="${esc((SK.ART_BASE || 'assets/art/') + it.img + '.webp')}" alt="" decoding="async">`)
+          .join('') +
+        `</div>`
       : '';
     return (
       (tpl.coverPhoto === 'bleed' ? photoHTML : '') +

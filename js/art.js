@@ -410,6 +410,16 @@
         `<path d="M86 12C70 30 74 50 62 66S50 92 40 104" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/>` +
         `<g fill="currentColor" opacity=".85">${leaves}${berries}</g></svg>`
       );
+    } else if (kind === 'interlace') {
+      // A tall serif initial with the second initial drawn over it in fine script outline
+      return (
+        `<svg class="inv-mono__svg inv-mono__svg--interlace" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false">` +
+        `<text x="60" y="100" text-anchor="middle" fill="currentColor" style="font-family:var(--f-display);font-weight:500;font-size:104px">${A}</text>` +
+        `<g text-anchor="middle" style="font-family:var(--f-script);font-size:92px">` +
+        `<text x="58" y="92" fill="none" stroke="var(--c-bg)" stroke-width="3.2" stroke-linejoin="round">${B}</text>` +
+        `<text x="58" y="92" fill="none" stroke="currentColor" stroke-width=".9" stroke-linejoin="round">${B}</text></g>` +
+        `</svg>`
+      );
     } else if (kind === 'initials') {
       // "A | B" split by a slender flower stem
       return (

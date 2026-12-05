@@ -90,6 +90,7 @@
       '<path d="M1.5 58V1.5H58" stroke-width=".9"/><path d="M7 58V7H58" stroke-width=".7"/><path d="M13 34V13H34" stroke-width=".9"/><circle cx="13" cy="13" r="2.6" fill="currentColor" stroke="none"/>'
     ),
     hairline: svg('0 0 160 20', '<path d="M56 10H104" stroke-width=".8"/>'),
+    diamondRule: svg('0 0 160 20', '<path d="M28 10H72M88 10H132" stroke-width=".9"/><path d="M80 4.5L85.5 10L80 15.5L74.5 10Z" fill="currentColor" stroke="none"/>'),
     floralCorner: svg(
       '0 0 140 140',
       '<path d="M2 138C26 112 46 84 62 56S96 14 134 6" stroke-width="1.1"/><path d="M40 92C30 70 34 52 44 40M78 34C92 40 108 40 122 30" stroke-width=".9"/>' +
@@ -125,6 +126,8 @@
      w = width (% of the card, capped by max px), r = rotation in degrees
      (0 = flower pointing up), flip = mirror, o = opacity.
      frame: decorative frame around the cover text.
+     frameArt: paintings printed inside the frame, pinned to its corners
+     (at: tl / tr / bl / br), so they stay put however tall the card grows.
   */
   const TEMPLATES = [
     {
@@ -456,6 +459,40 @@
       },
       style: { align: 'center', spacing: 64, animation: 'bloom' },
       ornaments: { divider: ORN.hairline, corner: '' },
+    },
+    {
+      id: 'mh-greenery',
+      name: 'Ivy & Fern Card',
+      tier: 'premium',
+      description: 'A cream card with watercolour ivy and fern corners on a soft-focus greenery backdrop.',
+      monogram: 'interlace', art: null, sprig: null,
+      coverPhoto: 'arch',
+      frame: 'card',
+      frameArt: [
+        { img: 'mh-leaves-top', at: 'tl' },
+        { img: 'mh-leaves-bottom', at: 'br' },
+      ],
+      coverBg: 'bg-greenery',
+      flora: {
+        cover: [],
+        section: [{ img: 'mh-leaves-bottom', x: 82, y: 101, w: 38, max: 230 }],
+        closing: [{ img: 'mh-leaves-bottom', x: 18, y: 101, w: 40, max: 240, flip: true }],
+      },
+      theme: {
+        primary: '#4b4d3a',
+        accent: '#7f8166',
+        background: '#fbf9ef',
+        surface: '#f0f0e3',
+        text: '#4b4c3d',
+        displayFont: 'Cormorant Garamond',
+        bodyFont: 'Jost',
+        scriptFont: 'Pinyon Script',
+        effect: 'none', opening: 'envelope', foil: false, paper: true, decor: true,
+        motion: { enabled: true, speed: 'slow', intensity: 'subtle' },
+        fontScale: 1,
+      },
+      style: { align: 'center', spacing: 64, animation: 'fade-up' },
+      ornaments: { divider: ORN.diamondRule, corner: '' },
     },
   ];
 

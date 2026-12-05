@@ -18,3 +18,5 @@ invitation with `mix-blend-mode: multiply`.
 | gypsophila.webp | *Gypsophila paniculata*, Flora Batava vol. 20 | Jan Kops | Wikimedia Commons — public domain |
 | fern-arch.webp, fern-straight.webp, fern-lace.webp | The Ferns of Great Britain and Ireland (1855), plates II & VIII | Henry Bradbury (nature-printed), Thomas Moore & John Lindley | Biodiversity Heritage Library via Wikimedia Commons — public domain |
 | bg-monet.webp | *Water Lily Pond* (1900), detail, darkened | Claude Monet | Art Institute of Chicago 1933.441 — public domain (CC0) |
+| mh-leaves-top.webp, mh-leaves-bottom.webp | Watercolour ivy & fern corners | — | Supplied by the site owner (M&H Resources) |
+| bg-greenery.webp | Soft-focus greenery backdrop | — | Generated from the M&H leaf corners (blurred) |

@@ -4628,3 +4628,138 @@
 .inv[data-tpl='islamic-classic'] .inv-cover__names {
   color: var(--c-primary);
 }
+
+/* ==========================================================================
+   Ivy & Fern Card (mh-greenery)
+   A cream card floating on a soft-focus greenery backdrop. The card is the
+   cover frame; the watercolour corners are printed inside it with multiply.
+   ========================================================================== */
+.inv-frame--card {
+  border-radius: 22px;
+  overflow: hidden; /* the frame is its own stacking context: keep the paintings on the paper */
+  background: var(--c-bg);
+  box-shadow: 0 34px 70px -34px rgba(20, 28, 16, 0.6), 0 2px 10px rgba(20, 28, 16, 0.12);
+}
+.inv-frame--card::before {
+  content: '';
+  position: absolute;
+  inset: 15px;
+  border: 1.6px solid color-mix(in srgb, var(--c-accent) 85%, transparent);
+  border-radius: 14px;
+}
+.inv-frame__art {
+  position: absolute;
+  width: 66%;
+  height: auto;
+  max-width: none;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.inv-frame__art--tl { top: -1%; left: -1%; }
+.inv-frame__art--tr { top: -1%; right: -1%; }
+.inv-frame__art--bl { bottom: -1%; left: -1%; }
+.inv-frame__art--br { bottom: -1%; right: -1%; }
+
+.inv[data-tpl='mh-greenery'] .inv-cover {
+  background-color: #5d6a52;
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__paint {
+  transform: scale(1.06);
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__frame {
+  padding: 18px 0;
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__body {
+  display: flex;
+  flex-direction: column;
+  align-items: var(--jc, center);
+  justify-content: center;
+  max-width: 380px;
+  min-height: min(calc(var(--inv-vh, 100svh) - 80px), 640px);
+  margin: 0 auto;
+  padding: 120px 34px 128px;
+}
+/* Monogram, heading, names, divider, then the date — as on the printed card */
+.inv[data-tpl='mh-greenery'] .inv-cover__date,
+.inv[data-tpl='mh-greenery'] .inv-cover__hijri,
+.inv[data-tpl='mh-greenery'] .inv-cover__guest,
+.inv[data-tpl='mh-greenery'] .inv-cover .inv-open,
+.inv[data-tpl='mh-greenery'] .inv-cover__cue {
+  order: 2;
+}
+.inv[data-tpl='mh-greenery'] .inv-mono {
+  color: var(--c-primary);
+}
+.inv[data-tpl='mh-greenery'] .inv-mono svg {
+  width: 96px;
+  height: 96px;
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__mono {
+  margin-bottom: 1.6em;
+}
+.inv[data-tpl='mh-greenery'] .inv-logo img {
+  mix-blend-mode: multiply; /* a logo on white prints straight onto the cream card */
+  max-width: min(120px, 40%);
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__eyebrow {
+  font-family: var(--f-body);
+  font-size: 0.72em;
+  letter-spacing: 0.34em;
+  color: color-mix(in srgb, var(--c-text) 75%, var(--c-bg));
+  margin-bottom: 0.4em;
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__names {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: 2.75em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--c-primary);
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__names .inv-amp {
+  font-family: var(--f-script);
+  text-transform: none;
+  font-size: 0.4em;
+  line-height: 1.6;
+  color: var(--c-accent);
+}
+.inv[data-tpl='mh-greenery'] .inv-cover .inv-divider {
+  justify-content: center;
+  color: var(--c-accent);
+  margin: 0.6em 0 0.9em;
+}
+.inv[data-tpl='mh-greenery'] .inv-cover .inv-divider svg {
+  width: 150px;
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__date {
+  font-family: var(--f-body);
+  font-size: 0.95em;
+  letter-spacing: 0.28em;
+  color: var(--c-text);
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__date > span:first-child {
+  display: none; /* "02 May 2027" without the weekday */
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__date {
+  margin: 0 0 0.2em !important;
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__date > span {
+  padding: 0 0.2em;
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__date > span:nth-child(2) {
+  border: 0;
+  font-size: 1em;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+.inv[data-tpl='mh-greenery'] .inv-cover__guest {
+  margin-top: 1.2em;
+}
+.inv[data-tpl='mh-greenery'] .inv-sec--alt {
+  background: var(--c-surface);
+}
+.inv[data-tpl='mh-greenery'] .inv-h {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
