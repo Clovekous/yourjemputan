@@ -1350,6 +1350,8 @@
     return media;
   }
 
+  const fadeMs = (sec, def) => Math.round(Math.min(10, Math.max(0.3, +sec || def)) * 1000);
+
   const Music = {
     state: 'stopped', // stopped | playing | paused
     current: null, // { key }
@@ -1368,6 +1370,8 @@
           volume: +m.volume || 0.6,
           loop: m.loop !== false,
           fade: m.fade !== false,
+          fadeIn: fadeMs(m.fadeIn, 2),
+          fadeOut: fadeMs(m.fadeOut, 3),
         });
       }
       return Music.playUrl(sourceUrl(m), {
@@ -1375,6 +1379,8 @@
         volume: +m.volume || 0.6,
         loop: m.loop !== false,
         fade: m.fade !== false,
+        fadeIn: fadeMs(m.fadeIn, 2),
+        fadeOut: fadeMs(m.fadeOut, 3),
       });
     },
     /** Low-level: play any URL (also used for previews in the studio). */
@@ -1386,7 +1392,7 @@
       return Music.playMedia(() => new Audio(url), Object.assign({ key: url }, opts));
     },
     /** Play any <audio>-like media made by `make` (sync or async). */
-    async playMedia(make, { key = '', volume = 0.6, loop = true, fade = true } = {}) {
+    async playMedia(make, { key = '', volume = 0.6, loop = true, fade = true, fadeIn = 1800, fadeOut = 2500 } = {}) {
       Music.stop(true);
       const token = {};
       Music._token = token;
@@ -1402,6 +1408,8 @@
       audio.preload = 'auto';
       Music._target = Math.min(1, Math.max(0, volume));
       Music._fade = fade;
+      Music._fadeIn = fadeIn;
+      Music._fadeOut = fadeOut;
       audio.volume = fade ? 0 : Music._target;
       audio.addEventListener('ended', () => {
         if (Music._audio === audio) {
@@ -1415,8 +1423,9 @@
       try {
         await audio.play();
         if (Music._audio !== audio) return false;
-        if (fade) fadeTo(audio, Music._target, 1800);
+        if (fade) fadeTo(audio, Music._target, fadeIn);
         Music.state = 'playing';
+        Music._watchEnds(audio);
       } catch (e) {
         Music._audio = null;
         Music.current = null;
@@ -1424,6 +1433,31 @@
       }
       emit();
       return Music.state === 'playing';
+    },
+    /** Fade out before the track ends, and back in when it loops to the start. */
+    _watchEnds(audio) {
+      clearInterval(Music._watch);
+      let last = audio.currentTime || 0;
+      let out = false;
+      Music._watch = setInterval(() => {
+        if (Music._audio !== audio) return clearInterval(Music._watch);
+        const t = audio.currentTime || 0;
+        const d = audio.duration;
+        if (Music._fade && Music.state === 'playing') {
+          if (t + 0.4 < last) {
+            // Looped (or rewound): rise again
+            out = false;
+            fadeTo(audio, Music._target, Music._fadeIn);
+          } else if (!out && isFinite(d) && d > 1) {
+            const left = (d - t) * 1000;
+            if (left <= Math.min(Music._fadeOut, (d * 1000) / 3)) {
+              out = true;
+              fadeTo(audio, 0, Math.max(150, left - 150));
+            }
+          }
+        }
+        last = t;
+      }, 200);
     },
     pause() {
       if (Music.state !== 'playing' || !Music._audio) return;
@@ -1449,6 +1483,7 @@
     },
     stop(immediate = false) {
       Music._token = null;
+      clearInterval(Music._watch);
       const a = Music._audio;
       if (a) {
         if (Music._fade && !immediate && Music.state === 'playing') fadeTo(a, 0, 500, () => a.pause());

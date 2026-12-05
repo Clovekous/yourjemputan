@@ -373,6 +373,7 @@
   function rangeFmt(f, v) {
     if (f.fmt === 'px') return Math.round(v) + 'px';
     if (f.fmt === 'pct') return Math.round(v * 100) + '%';
+    if (f.fmt === 'sec') return (+v).toFixed(1).replace(/\.0$/, '') + 's';
     if (f.fmt === 'guests') return v + (v === 1 ? ' guest' : ' guests');
     return String(v);
   }
@@ -1220,7 +1221,9 @@
               { type: 'custom', html: playerHTML },
               { type: 'range', path: 'music.volume', label: 'Volume', min: 0.1, max: 1, step: 0.05, fmt: 'pct' },
               { type: 'toggle', path: 'music.loop', label: 'Loop the track' },
-              { type: 'toggle', path: 'music.fade', label: 'Fade in and out', hint: 'Music rises gently after opening and fades when paused.' },
+              { type: 'toggle', path: 'music.fade', label: 'Fade in and out', rerender: true, hint: 'Music rises gently at the start, fades out before the end, and fades back in each time it loops.' },
+              { type: 'range', path: 'music.fadeIn', label: 'Opening fade', min: 0.5, max: 8, step: 0.5, fmt: 'sec', showIf: (pp) => pp.music.fade !== false },
+              { type: 'range', path: 'music.fadeOut', label: 'Ending fade', min: 0.5, max: 8, step: 0.5, fmt: 'sec', showIf: (pp) => pp.music.fade !== false },
               {
                 type: 'actions',
                 buttons: [
