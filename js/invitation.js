@@ -21,7 +21,6 @@
       days: 'Hari', hours: 'Jam', minutes: 'Minit', seconds: 'Saat', done: 'Alhamdulillah, majlis telah berlangsung.',
       date: 'Tarikh', time: 'Masa', venue: 'Tempat', dress: 'Kod pakaian', hashtag: 'Hashtag',
       gcal: 'Google Calendar', ics: 'Simpan ke kalendar', maps: 'Google Maps', waze: 'Waze',
-      copyAddr: 'Salin alamat', copied: 'Alamat telah disalin.', copyFail: 'Tidak dapat menyalin. Sila salin secara manual.',
       rsvpName: 'Nama penuh', attend: 'Kehadiran', yes: 'Hadir', no: 'Tidak dapat hadir', pax: 'Bilangan kehadiran',
       person: 'orang', phone: 'No. telefon (pilihan)', msg: 'Mesej (pilihan)', submit: 'Hantar pengesahan',
       deadline: 'Sila sahkan sebelum', wishName: 'Nama anda', wishMsg: 'Ucapan & doa', send: 'Hantar ucapan',
@@ -41,7 +40,6 @@
       days: 'Days', hours: 'Hours', minutes: 'Minutes', seconds: 'Seconds', done: 'Alhamdulillah, the celebration has taken place.',
       date: 'Date', time: 'Time', venue: 'Venue', dress: 'Dress code', hashtag: 'Hashtag',
       gcal: 'Google Calendar', ics: 'Add to calendar', maps: 'Google Maps', waze: 'Waze',
-      copyAddr: 'Copy address', copied: 'Address copied.', copyFail: 'Could not copy. Please copy it manually.',
       rsvpName: 'Full name', attend: 'Attendance', yes: 'Attending', no: 'Unable to attend', pax: 'Number of guests',
       person: 'guest(s)', phone: 'Phone number (optional)', msg: 'Message (optional)', submit: 'Send reply',
       deadline: 'Kindly reply by', wishName: 'Your name', wishMsg: 'Your wishes', send: 'Send wishes',
@@ -460,7 +458,6 @@
       (maps ? `<a class="inv-btn" href="${esc(maps)}" target="_blank" rel="noopener">${icon('map')}<span>${esc(t.maps)}</span></a>` : '') +
       (waze ? `<a class="inv-btn inv-btn--ghost" href="${esc(waze)}" target="_blank" rel="noopener">${icon('navigation')}<span>${esc(t.waze)}</span></a>` : '') +
       `</div>` +
-      (l.address ? `<button type="button" class="inv-link" data-act="copy-addr">${icon('copy')}<span>${esc(t.copyAddr)}</span></button>` : '') +
       `</div></div>`
     );
   };
@@ -1017,16 +1014,6 @@
         if (act === 'ics') {
           const ok = SK.util.download(SK.util.slugify(st.project.name || 'majlis') + '.ics', icsText(st.project), 'text/calendar');
           if (!ok && SK.UI) SK.UI.toast('Calendar file could not be downloaded here.', { type: 'error' });
-          return;
-        }
-        if (act === 'copy-addr') {
-          const t = STR[st.project.language === 'en' ? 'en' : 'ms'];
-          const l = st.project.content.location;
-          const ok = await SK.util.copyText([l.venue, l.address].filter(Boolean).join(', '));
-          a.querySelector('span').textContent = ok ? t.copied : t.copyFail;
-          setTimeout(() => {
-            if (a.isConnected) a.querySelector('span').textContent = t.copyAddr;
-          }, 2200);
           return;
         }
         if (act === 'lightbox') {
