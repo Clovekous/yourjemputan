@@ -4772,3 +4772,47 @@
   font-family: var(--f-display);
   font-style: italic;
 }
+
+/* ---------- Hosts / family names: a tidy stacked list ---------- */
+.inv-hosts__in {
+  display: block;
+}
+.inv-hosts__group {
+  display: block;
+}
+.inv-hosts__group + .inv-hosts__group {
+  margin-top: 1.1em;
+  padding-top: 1.1em;
+  position: relative;
+}
+/* a short hairline between families */
+.inv-hosts__group + .inv-hosts__group::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 36px;
+  margin-left: -18px;
+  border-top: 1px solid var(--c-line, color-mix(in srgb, var(--c-accent) 50%, transparent));
+}
+.inv-hosts__name {
+  display: block;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.inv-hosts__name + .inv-hosts__name {
+  margin-top: 0.45em;
+}
+.inv-hosts__amp {
+  display: block;
+  margin: 0.15em 0;
+  font-family: var(--f-display);
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.9em;
+  line-height: 1.2;
+  color: var(--c-accent);
+}
+.inv-hosts[style*='text-align:left'] .inv-hosts__group + .inv-hosts__group::before { left: 0; margin-left: 0; }
+.inv-hosts[style*='text-align:right'] .inv-hosts__group + .inv-hosts__group::before { left: auto; right: 0; margin-left: 0; }

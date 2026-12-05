@@ -887,7 +887,7 @@
           {
             title: 'Invitation wording',
             fields: [
-              { type: 'textarea', path: 'content.intro.hosts', label: 'Hosts (parents)', rows: 3, max: 300, hint: 'Use new lines to stack names.' },
+              { type: 'textarea', path: 'content.intro.hosts', label: 'Hosts (parents)', rows: 6, max: 1500, hint: 'One name per line. Use “&” between partners, and leave an empty line between families.' },
               {
                 type: 'seg', path: 'content.intro.hostsAlign', label: 'Hosts alignment',
                 options: [
