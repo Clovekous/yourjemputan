@@ -428,6 +428,7 @@
         const kinds = [...new Set(Templates.FONTS.map((x) => x.kind))];
         return (
           `<div class="fld"><label for="${id}">${label}</label><select class="sk-select" ${attrs} style="font-family:${esc(Templates.fontStack(v))};font-size:15px">` +
+          (f.allowDefault ? `<option value=""${v ? '' : ' selected'}>Design default</option>` : '') +
           kinds
             .map(
               (k) =>
@@ -886,6 +887,17 @@
             title: 'Invitation wording',
             fields: [
               { type: 'textarea', path: 'content.intro.hosts', label: 'Hosts (parents)', rows: 3, max: 300, hint: 'Use new lines to stack names.' },
+              {
+                type: 'seg', path: 'content.intro.hostsAlign', label: 'Hosts alignment',
+                options: [
+                  { value: 'left', label: 'Left', icon: 'align-left', iconOnly: true },
+                  { value: 'center', label: 'Centre', icon: 'align-center', iconOnly: true },
+                  { value: 'right', label: 'Right', icon: 'align-right', iconOnly: true },
+                  { value: 'justify', label: 'Justify', icon: 'align-justify', iconOnly: true },
+                ],
+              },
+              { type: 'range', path: 'content.intro.hostsSize', label: 'Hosts text size', min: 0.7, max: 1.6, step: 0.05, fmt: 'pct' },
+              { type: 'font', path: 'content.intro.hostsFont', label: 'Hosts font', allowDefault: true },
               { type: 'textarea', path: 'content.intro.wording', label: 'Invitation message', rows: 5, max: 600 },
             ],
           },

@@ -321,6 +321,15 @@
     );
   };
 
+  /** The couple's own alignment and font for the parents' names. */
+  function hostsStyle(i) {
+    const css = [];
+    if (['left', 'center', 'right'].includes(i.hostsAlign)) css.push(`text-align:${i.hostsAlign}`);
+    if (i.hostsAlign === 'justify') css.push('text-align:justify', 'text-align-last:center');
+    if (i.hostsFont && SK.Templates.FONTS.some((f) => f.name === i.hostsFont)) css.push(`font-family:${SK.Templates.fontStack(i.hostsFont)}`);
+    return css.length ? ` style="${esc(css.join(';'))}"` : '';
+  }
+
   R.intro = (x) => {
     const { c, t } = x;
     const i = c.intro;
@@ -329,7 +338,7 @@
       (i.showBismillah ? `<p class="inv-bismillah" lang="ar" dir="rtl">${BISMILLAH}</p>` : '') +
       (i.greeting ? `<p class="inv-greeting">${esc(i.greeting)}</p>` : '') +
       divider(x) +
-      (i.hosts ? `<p class="inv-hosts">${nl2br(i.hosts)}</p>` : '') +
+      (i.hosts ? `<p class="inv-hosts"${hostsStyle(i)}><span style="font-size:${Math.min(1.6, Math.max(0.7, +i.hostsSize || 1))}em">${nl2br(i.hosts)}</span></p>` : '') +
       (i.wording ? `<p class="inv-wording">${nl2br(i.wording)}</p>` : '') +
       `<div class="inv-intro__couple"><p class="inv-intro__name">${esc(a.full || a.nick)}</p><p class="inv-intro__with">${esc(t.with)}</p><p class="inv-intro__name">${esc(b.full || b.nick)}</p></div>` +
       (i.showVerse && i.verse ? `<blockquote class="inv-verse"><p>${esc(i.verse)}</p>${i.verseRef ? `<cite>${esc(i.verseRef)}</cite>` : ''}</blockquote>` : '')

@@ -132,6 +132,9 @@
         showBismillah: true,
         greeting: w['intro.greeting'],
         hosts: 'Haji Ismail bin Haji Osman\n&\nHajah Siti Rohani binti Abdullah',
+        hostsAlign: '', // '' follows the section; left | center | right | justify
+        hostsSize: 1,
+        hostsFont: '', // '' = the design's heading font
         wording: w['intro.wording'],
         showVerse: true,
         verse: w['intro.verse'],
