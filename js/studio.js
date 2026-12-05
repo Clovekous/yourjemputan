@@ -2234,6 +2234,66 @@
     showShare(res.status);
   }
 
+  function previewUrl(token) {
+    try {
+      const u = new URL('invitation.html', location.href);
+      u.search = '';
+      u.searchParams.set('preview', token);
+      return u.href;
+    } catch (e) {
+      return 'invitation.html?preview=' + encodeURIComponent(token);
+    }
+  }
+
+  /** Share the draft (e.g. with your partner) by a private link that follows your edits. */
+  async function shareDraft() {
+    if (!S.project) return;
+    const btn = $('#btn-share-draft');
+    btn.classList.add('is-loading');
+    let token;
+    try {
+      await saveNow();
+      token = (await Repo.sharePreview(S.project)).token;
+      await Repo.save(S.project); // remember the token with the draft
+    } catch (e) {
+      btn.classList.remove('is-loading');
+      return UI.toast('Could not create the preview link. ' + SK.Auth.message(e), { type: 'error', duration: 6500 });
+    }
+    btn.classList.remove('is-loading');
+    const cloud = Repo.mode === 'cloud';
+    const url = previewUrl(token);
+    const [a, b] = Invitation.couplePair(S.project.content);
+    const wa = 'https://wa.me/?text=' + encodeURIComponent(`Draf jemputan ${a.nick} & ${b.nick} — tengok dan bagi pendapat:\n${url}`);
+    const v = await UI.modal({
+      title: 'Share your draft',
+      body:
+        `<p class="sk-modal__text">Anyone with this link can view your draft. Perfect for your partner or family to review before you publish. It updates as you keep editing, and RSVPs and wishes are switched off.</p>` +
+        `<div class="link-box"><code>${esc(url)}</code><button type="button" class="sk-btn sk-btn--sm" data-copy><i data-lucide="copy" aria-hidden="true"></i>Copy</button></div>` +
+        `<div class="fld-actions"><a class="sk-btn sk-btn--sm" href="${esc(url)}" target="_blank" rel="noopener"><i data-lucide="external-link" aria-hidden="true"></i>Open preview</a>` +
+        (cloud ? `<a class="sk-btn sk-btn--sm" href="${esc(wa)}" target="_blank" rel="noopener"><i data-lucide="message-circle" aria-hidden="true"></i>Share on WhatsApp</a>` : '') +
+        `</div>` +
+        (cloud ? '' : `<div class="fld-note fld-note--backend" style="margin-top:14px"><i data-lucide="info" aria-hidden="true"></i><div>Demo mode: this link works in this browser only.</div></div>`),
+      actions: [
+        { label: 'Stop sharing', value: 'stop', variant: 'sk-btn--ghost' },
+        { label: 'Done', value: null, variant: 'sk-btn--primary' },
+      ],
+      onOpen: (wrap) =>
+        wrap.addEventListener('click', async (e) => {
+          if (!e.target.closest('[data-copy]')) return;
+          const ok = await SK.util.copyText(url);
+          UI.toast(ok ? 'Link copied.' : 'Could not copy — select the link and copy it manually.', { type: ok ? 'success' : 'error' });
+        }),
+    });
+    if (v !== 'stop') return;
+    try {
+      await Repo.stopPreview(S.project);
+      await Repo.save(S.project);
+      UI.toast('Draft link turned off. Share again any time for a new link.', { type: 'info' });
+    } catch (e) {
+      UI.toast('Could not turn off the link. ' + SK.Auth.message(e), { type: 'error' });
+    }
+  }
+
   function showShare(status) {
     const url = publishedUrl();
     const cloud = Repo.mode === 'cloud';
@@ -2525,6 +2585,7 @@
     el.redo.addEventListener('click', redo);
     $$('[data-device]').forEach((b) => b.addEventListener('click', () => setDevice(b.dataset.device)));
     el.previewBtn.addEventListener('click', openPreview);
+    $('#btn-share-draft').addEventListener('click', shareDraft);
     $('#btn-save').addEventListener('click', () => saveNow({ manual: true }));
     el.publish.addEventListener('click', publish);
     $('#btn-projects').addEventListener('click', openProjects);

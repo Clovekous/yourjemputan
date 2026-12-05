@@ -79,6 +79,18 @@
     async getDraft(id) {
       return Storage.getProject(id);
     },
+    async sharePreview(p) {
+      p.previewToken = p.id;
+      return { token: p.id };
+    },
+    async stopPreview(p) {
+      p.previewToken = null;
+    },
+    async getPreview(token) {
+      const p = Storage.getProject(token);
+      if (!p || p.previewToken !== token) return { missing: true };
+      return { data: Model.migrate(p), updatedAt: p.updatedAt };
+    },
     async addEntry(kind, inviteId, entry) {
       return Storage.addEntry(kind === 'rsvp' ? 'rsvp' : 'wishes', inviteId, entry);
     },
@@ -96,6 +108,19 @@
   const uid = () => SK.Auth.user && SK.Auth.user.uid;
   const invCol = () => db().collection('invitations');
   const pubCol = () => db().collection('published');
+  const prevCol = () => db().collection('previews');
+  /** Long random token for draft-preview links (not guessable, not the invitation id). */
+  function previewToken() {
+    const a = new Uint8Array(18);
+    crypto.getRandomValues(a);
+    return Array.from(a, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 30);
+  }
+  /** What a draft-preview link shows: the draft, minus its own sharing token. */
+  function previewOf(p) {
+    const d = draftOf(p);
+    delete d.previewToken;
+    return d;
+  }
 
   function draftOf(p) {
     const d = plain(p);
@@ -171,6 +196,8 @@
         await invCol()
           .doc(p.id)
           .update({ name: p.name || '', code: p.code || '', templateId: p.templateId, plan: p.plan || null, updatedAt: fsv().serverTimestamp(), draft: draftOf(p) });
+        // Keep a shared draft preview in step with the draft (best effort).
+        if (p.previewToken) prevCol().doc(p.previewToken).update({ data: previewOf(p), updatedAt: fsv().serverTimestamp() }).catch(() => {});
         return { ok: true };
       } catch (e) {
         if (e && e.code === 'not-found') return Cloud.create(p);
@@ -182,6 +209,13 @@
         await pubCol().doc(id).delete();
       } catch (e) {
         /* may not exist */
+      }
+      try {
+        const d = await invCol().doc(id).get();
+        const token = d.exists && d.data().draft && d.data().draft.previewToken;
+        if (token) await prevCol().doc(token).delete();
+      } catch (e) {
+        /* no preview */
       }
       await invCol().doc(id).delete();
     },
@@ -195,6 +229,7 @@
       copy.published = null;
       copy.publishedAt = null;
       copy.activation = null;
+      copy.previewToken = null;
       copy.createdAt = copy.updatedAt = Date.now();
       await Cloud.create(copy);
       return copy;
@@ -202,6 +237,7 @@
     /** Owner submits the current design. Admin activation makes it public. */
     async publish(p) {
       const snap = draftOf(p);
+      const pubSnap = previewOf(p); // guests never see the draft-preview token
       const ref = pubCol().doc(p.id);
       let exists = false;
       try {
@@ -209,8 +245,8 @@
       } catch (e) {
         exists = false; // a missing doc reads as permission-denied under the rules
       }
-      if (exists) await ref.update({ data: snap, updatedAt: fsv().serverTimestamp() });
-      else await ref.set({ ownerId: uid(), data: snap, active: false, expiresAt: null, updatedAt: fsv().serverTimestamp() });
+      if (exists) await ref.update({ data: pubSnap, updatedAt: fsv().serverTimestamp() });
+      else await ref.set({ ownerId: uid(), data: pubSnap, active: false, expiresAt: null, updatedAt: fsv().serverTimestamp() });
       const nextStatus = p.status === 'active' ? 'active' : 'pending';
       await invCol().doc(p.id).update({ status: nextStatus, publishedAt: fsv().serverTimestamp(), updatedAt: fsv().serverTimestamp(), draft: snap });
       p.status = nextStatus;
@@ -255,6 +291,27 @@
     },
     async getDraft(id) {
       return Cloud.get(id);
+    },
+    /** Share the draft by link: creates (or refreshes) its preview copy. Caller saves p. */
+    async sharePreview(p) {
+      if (!p.previewToken) p.previewToken = previewToken();
+      await prevCol().doc(p.previewToken).set({ ownerId: uid(), invitationId: p.id, data: previewOf(p), updatedAt: fsv().serverTimestamp() });
+      return { token: p.previewToken };
+    },
+    async stopPreview(p) {
+      if (p.previewToken) await prevCol().doc(p.previewToken).delete();
+      p.previewToken = null;
+    },
+    async getPreview(token) {
+      try {
+        const d = await prevCol().doc(token).get();
+        if (!d.exists) return { missing: true };
+        const data = Model.migrate(d.data().data || {});
+        Assets.register(data.assetUrls);
+        return { data, updatedAt: ms(d.data().updatedAt) };
+      } catch (e) {
+        return { missing: true, error: e };
+      }
     },
     async addEntry(kind, inviteId, entry) {
       const col = pubCol().doc(inviteId).collection(kind === 'rsvp' ? 'rsvps' : 'wishes');
@@ -361,7 +418,7 @@
   };
   [
     'list', 'get', 'create', 'save', 'remove', 'duplicate', 'publish', 'unpublish', 'getLastId', 'setLastId',
-    'getPublished', 'getDraft', 'addEntry', 'approvedWishes', 'getSettings', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
+    'getPublished', 'getDraft', 'sharePreview', 'stopPreview', 'getPreview', 'addEntry', 'approvedWishes', 'getSettings', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
   ].forEach((k) => {
     SK.Repo[k] = (...args) => {
       const b = SK.Repo.backend;

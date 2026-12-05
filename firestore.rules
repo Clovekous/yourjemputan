@@ -78,6 +78,18 @@ service cloud.firestore {
       allow delete: if owns(resource.data) || isAdmin();
     }
 
+    // ---- Draft previews: a copy of a draft the owner shares by an unguessable
+    //      link (e.g. with their partner). Readable by id only, never listed.
+    match /previews/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && get(/databases/$(database)/documents/invitations/$(request.resource.data.invitationId)).data.ownerId == request.auth.uid;
+      allow update: if owns(resource.data) && unchanged(['ownerId', 'invitationId']);
+      allow delete: if owns(resource.data) || isAdmin();
+    }
+
     // ---- Published snapshots (what guests see).
     match /published/{id} {
       allow read: if live(resource.data) || owns(resource.data) || isAdmin();
