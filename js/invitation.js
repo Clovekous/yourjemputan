@@ -342,10 +342,23 @@
       .map(
         (g) =>
           `<span class="inv-hosts__group">` +
-          g.map((s) => (s === '&' ? `<span class="inv-hosts__amp" aria-label="dan">&amp;</span>` : `<span class="inv-hosts__name">${esc(s)}</span>`)).join('') +
+          g.map((s) => (s === '&' ? `<span class="inv-hosts__amp" aria-label="dan">&amp;</span>` : hostNameHTML(s))).join('') +
           `</span>`
       )
       .join('');
+  }
+
+  /** "Awg Ali bin Haji Abu" → the name, then "bin Haji Abu" on a smaller italic line. */
+  function hostNameHTML(s) {
+    const m = s.match(/^(.+?)\s+(bin|binti|bt\.?|b\.)\s+(.+)$/i);
+    if (!m) return `<span class="inv-hosts__name"><span class="inv-hosts__given">${esc(s)}</span></span>`;
+    const word = { bt: 'binti', 'bt.': 'binti', 'b.': 'bin' }[m[2].toLowerCase()] || m[2].toLowerCase();
+    // Lineage reads in title case whatever was typed ("HAJI JAPAR", "haji japar" → "Haji Japar")
+    const rest = m[3].toLowerCase().replace(/(^|[\s'’(-])(\p{L})/gu, (x, a, b) => a + b.toUpperCase());
+    return (
+      `<span class="inv-hosts__name"><span class="inv-hosts__given">${esc(m[1])}</span>` +
+      `<span class="inv-hosts__lineage">${esc(word)} ${esc(rest)}</span></span>`
+    );
   }
 
   /** The couple's own alignment and font for the parents' names. */
