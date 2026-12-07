@@ -654,8 +654,8 @@
     const opt = (v, ic, label) =>
       `<button type="button" data-action="music-mode" data-arg="${v}" aria-pressed="${mode === v}"><i data-lucide="${ic}" aria-hidden="true"></i>${label}</button>`;
     return (
-      `<div class="fld"><span class="fld__label" id="mm-l">Music</span><div class="sk-seg sk-seg--full music-modes" role="group" aria-labelledby="mm-l">` +
-      opt('none', 'volume-x', 'None') + opt('youtube', 'youtube', 'YouTube') + opt('soundcloud', 'cloud', 'SoundCloud') + opt('library', 'library', 'Library') + opt('upload', 'upload', 'Upload') +
+      `<div class="fld"><span class="fld__label" id="mm-l">Music</span><div class="music-modes" role="group" aria-labelledby="mm-l">` +
+      opt('youtube', 'youtube', 'YouTube') + opt('soundcloud', 'cloud', 'SoundCloud') + opt('upload', 'upload', 'Upload') + opt('library', 'library', 'Library') + opt('none', 'volume-x', 'No music') +
       `</div><p class="fld__hint">Music starts only after a guest opens the invitation, as browsers require.</p></div>`
     );
   }
