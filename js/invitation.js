@@ -249,12 +249,102 @@
       `</div>`
     );
   }
+  /**
+   * A logo saved on a plain white background (no transparency): turn the white
+   * into transparency, keeping soft edges ("colour to alpha"). Returns true if done.
+   */
+  function knockOutWhite(ctx, w, h) {
+    let img;
+    try {
+      img = ctx.getImageData(0, 0, w, h);
+    } catch (e) {
+      return false;
+    }
+    const d = img.data;
+    // Leave it alone if it already has transparency
+    for (let i = 3; i < d.length; i += 4 * 7) if (d[i] < 250) return false;
+    // Only when the border is (near) white
+    let edge = 0;
+    let white = 0;
+    const check = (x, y) => {
+      const i = (y * w + x) * 4;
+      edge++;
+      if (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232) white++;
+    };
+    for (let x = 0; x < w; x += 3) check(x, 0), check(x, h - 1);
+    for (let y = 0; y < h; y += 3) check(0, y), check(w - 1, y);
+    if (!edge || white / edge < 0.9) return false;
+    for (let i = 0; i < d.length; i += 4) {
+      // Treat anything this light as paper
+      const r = d[i] > 245 ? 255 : d[i];
+      const g = d[i + 1] > 245 ? 255 : d[i + 1];
+      const b = d[i + 2] > 245 ? 255 : d[i + 2];
+      const a = Math.max(255 - r, 255 - g, 255 - b) / 255;
+      if (a <= 0) {
+        d[i + 3] = 0;
+        continue;
+      }
+      d[i] = Math.round(255 - (255 - r) / a);
+      d[i + 1] = Math.round(255 - (255 - g) / a);
+      d[i + 2] = Math.round(255 - (255 - b) / a);
+      d[i + 3] = Math.round(a * 255);
+    }
+    ctx.putImageData(img, 0, 0);
+    return true;
+  }
+
+  /* Logos uploaded with a white background: cleaned once per image, then reused. */
+  const cleanLogos = new Map(); // original url -> transparent url (or the original when nothing to do)
+  const logoJobs = new Map();
+  function cleanLogo(url) {
+    if (!logoJobs.has(url)) {
+      logoJobs.set(
+        url,
+        new Promise((resolve) => {
+          const img = new Image();
+          if (/^https?:/.test(url)) img.crossOrigin = 'anonymous';
+          img.onerror = () => {
+            logoJobs.delete(url); // network hiccup: try again on the next render
+            resolve(url);
+          };
+          img.onload = () => {
+            const done = (u) => {
+              cleanLogos.set(url, u);
+              resolve(u);
+            };
+            const w = img.naturalWidth;
+            const h = img.naturalHeight;
+            if (!w || !h) return done(url);
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            if (!knockOutWhite(ctx, w, h)) return done(url);
+            canvas.toBlob((b) => done(b ? URL.createObjectURL(b) : url), 'image/png');
+          };
+          img.src = url;
+        })
+      );
+    }
+    return logoJobs.get(url);
+  }
+  function cleanLogoImgs(root) {
+    root.querySelectorAll('.inv-logo img[data-logo]').forEach((el) => {
+      const url = el.dataset.logo;
+      if (cleanLogos.has(url)) return; // already rendered clean
+      cleanLogo(url).then((u) => {
+        if (u !== url) el.src = u;
+      });
+    });
+  }
+
   /** The couple's uploaded wedding logo, else the template's generated monogram. */
   function monogramHTML(x, cls) {
     const logo = x.c.cover && asset(x.c.cover.logoId);
     if (logo) {
       const s = Math.min(2, Math.max(0.5, +x.c.cover.logoScale || 1));
-      return `<div class="inv-logo ${cls || ''}" style="--logo-s:${s}"><img src="${esc(logo)}" alt="" decoding="async"></div>`;
+      return `<div class="inv-logo ${cls || ''}" style="--logo-s:${s}"><img src="${esc(cleanLogos.get(logo) || logo)}" data-logo="${esc(logo)}" alt="" decoding="async"></div>`;
     }
     if (!SK.Art || !x.tpl.monogram) return '';
     const [a, b] = couplePair(x.c);
@@ -1147,6 +1237,7 @@
     st.scroller = opts.scrollRoot === undefined ? root : opts.scrollRoot;
     const keep = st.scroller ? st.scroller.scrollTop : null;
     root.innerHTML = render(project, opts, st);
+    cleanLogoImgs(root);
     if (st.scroller && keep != null) st.scroller.scrollTop = keep;
     setLock(st, opts.mode !== 'editor' && !st.opened);
     if (!st.bound) {
@@ -1584,6 +1675,7 @@
   }
 
   SK.Invitation = {
+    knockOutWhite,
     render, mount, replay, scrollTo, STR, SAMPLE_WISHES,
     fmtDate, fmtTime, hijri, gcalUrl, icsText, sampleArt, couplePair, musicPlayable,
   };
