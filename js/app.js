@@ -318,6 +318,7 @@
     date: (v) => (!v || !isNaN(new Date(v + 'T00:00:00').getTime()) ? '' : 'Enter a valid date.'),
     hex: (v) => (util.isHex(v) ? '' : 'Use a 6-digit hex colour, e.g. #B08D57'),
     youtube: (v) => (!String(v || '').trim() || util.youtubeId(v) ? '' : 'Paste a YouTube link, e.g. https://youtu.be/…'),
+    soundcloud: (v) => (!String(v || '').trim() || util.soundcloudUrl(v) ? '' : 'Paste a link to one SoundCloud track, e.g. https://soundcloud.com/artist/song'),
     clock: (v) => (!String(v || '').trim() || util.parseClock(v) != null ? '' : 'Use minutes:seconds, e.g. 1:05'),
   };
 
@@ -327,6 +328,24 @@
     if (/^[\w-]{11}$/.test(s)) return s;
     const m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/i.exec(s);
     return m ? m[1] : '';
+  };
+  /** A clean link to one SoundCloud track (profiles and playlists don't count), or ''. */
+  util.soundcloudUrl = (v) => {
+    let u;
+    try {
+      const s = String(v || '').trim();
+      u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s);
+    } catch (e) {
+      return '';
+    }
+    const host = u.hostname.toLowerCase().replace(/^(www|m)\./, '');
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (host === 'on.soundcloud.com') return parts.length === 1 ? `https://on.soundcloud.com/${parts[0]}` : '';
+    if (host !== 'soundcloud.com' || parts.length < 2 || parts.length > 3) return '';
+    if (/^(sets|tracks|albums|popular-tracks|likes|reposts|followers|following|comments|spotlight)$/i.test(parts[1])) return '';
+    if (/^(discover|search|you|charts|stream|feed|pages|tags)$/i.test(parts[0])) return '';
+    if (parts[2] && !/^s-/.test(parts[2])) return ''; // only a private link's secret may follow
+    return 'https://soundcloud.com/' + parts.join('/');
   };
   /** "1:05", "01:02:03" or "65" → seconds; '' → 0; invalid → null. */
   util.parseClock = (v) => {

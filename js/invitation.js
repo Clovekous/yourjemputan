@@ -355,6 +355,7 @@
     if (!m || !m.enabled) return false;
     if (m.source === 'upload') return !!asset(m.assetId);
     if (m.source === 'youtube') return !!ytConfig(m);
+    if (m.source === 'soundcloud') return !!scConfig(m);
     const tr = SK.MusicLibrary && SK.MusicLibrary.find(m.trackId);
     return !!(tr && tr.src);
   }
@@ -1334,10 +1335,14 @@
     if (SK.Plans && SK.Plans.enforce) project = SK.Plans.enforce(project);
     st.project = project;
     st.opts = opts;
-    // Warm up a YouTube song so it starts promptly when the guest opens the card.
+    // Warm up a YouTube or SoundCloud song so it starts promptly when the guest opens the card.
     if (opts.mode !== 'editor' && project.music && project.music.enabled && project.music.source === 'youtube') {
       const cfg = ytConfig(project.music);
       if (cfg) ytPrepare(cfg).catch(() => {});
+    }
+    if (opts.mode !== 'editor' && project.music && project.music.enabled && project.music.source === 'soundcloud') {
+      const cfg = scConfig(project.music);
+      if (cfg) scPrepare(cfg).catch(() => {});
     }
     st.scroller = opts.scrollRoot === undefined ? root : opts.scrollRoot;
     const keep = st.scroller ? st.scroller.scrollTop : null;
@@ -1596,6 +1601,182 @@
     return media;
   }
 
+  /* ---------- SoundCloud as a music source ----------
+     The same idea with SoundCloud's official widget. The widget only reports
+     its position through events, so the wrapper keeps the latest values. */
+  function scConfig(m) {
+    const url = SK.util.soundcloudUrl(m && m.soundcloudUrl);
+    if (!url) return null;
+    const start = SK.util.parseClock(m.ytStart) || 0;
+    const endRaw = SK.util.parseClock(m.ytEnd) || 0;
+    return { url, start, end: endRaw > start ? endRaw : 0 };
+  }
+  let scApiP = null;
+  function scApi() {
+    if (window.SC && window.SC.Widget) return Promise.resolve(window.SC);
+    if (!scApiP) {
+      scApiP = new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://w.soundcloud.com/player/api.js';
+        sc.onload = () => resolve(window.SC);
+        sc.onerror = () => {
+          scApiP = null;
+          reject(new Error('SoundCloud unavailable'));
+        };
+        document.head.appendChild(sc);
+      });
+    }
+    return scApiP;
+  }
+  /** Short and private links → the track address the widget understands. */
+  async function scResolve(url) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      const res = await fetch('https://soundcloud.com/oembed?format=json&url=' + encodeURIComponent(url), { signal: ctrl.signal });
+      const src = /src="([^"]+)"/.exec((await res.json()).html || '');
+      const track = src && new URL(src[1].replace(/&amp;/g, '&')).searchParams.get('url');
+      return track || url;
+    } catch (e) {
+      return url;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  const SCP = { key: '', ready: null, host: null };
+  function scPrepare(cfg) {
+    if (SCP.key === cfg.url && SCP.ready) return SCP.ready;
+    if (SCP.host) SCP.host.remove();
+    SCP.key = cfg.url;
+    const host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;overflow:hidden';
+    document.body.appendChild(host);
+    SCP.host = host;
+    const ready = Promise.all([scApi(), scResolve(cfg.url)])
+      .then(
+        ([SC, track]) =>
+          new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('SoundCloud player timed out')), 12000);
+            const frame = document.createElement('iframe');
+            frame.allow = 'autoplay; encrypted-media';
+            frame.tabIndex = -1;
+            frame.width = 200;
+            frame.height = 200;
+            frame.src =
+              'https://w.soundcloud.com/player/?url=' + encodeURIComponent(track) +
+              '&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&visual=false';
+            host.appendChild(frame);
+            const w = SC.Widget(frame);
+            w.bind(SC.Widget.Events.READY, () => {
+              clearTimeout(timer);
+              resolve(w);
+            });
+            w.bind(SC.Widget.Events.ERROR, () => {
+              clearTimeout(timer);
+              reject(new Error('This SoundCloud track can’t be played here'));
+            });
+          })
+      )
+      .catch((e) => {
+        host.remove();
+        if (SCP.host === host) {
+          SCP.key = '';
+          SCP.ready = null;
+          SCP.host = null;
+        }
+        throw e;
+      });
+    SCP.ready = ready;
+    return ready;
+  }
+  /** <audio>-like wrapper around a SoundCloud widget, limited to [start, end]. */
+  function scMedia(w, cfg) {
+    const { start, end } = cfg;
+    const E = window.SC.Widget.Events;
+    let vol = 1;
+    let pos = start;
+    let dur = 0;
+    let seeking = null; // { to, until }: ignore stale positions while a jump settles
+    let waiting = null; // pending play()
+    const ended = [];
+    const seek = (sec) => {
+      seeking = { to: sec, until: performance.now() + 2500 };
+      pos = sec;
+      w.seekTo(sec * 1000);
+    };
+    // One wrapper at a time listens to the (reused) widget
+    [E.PLAY_PROGRESS, E.FINISH].forEach((ev) => w.unbind(ev));
+    w.getDuration((ms) => {
+      dur = (ms || 0) / 1000;
+    });
+    const media = {
+      loop: true,
+      preload: 'auto',
+      get volume() {
+        return vol;
+      },
+      set volume(v) {
+        vol = Math.max(0, Math.min(1, v));
+        w.setVolume(Math.round(vol * 100));
+      },
+      get currentTime() {
+        return Math.max(0, pos - start);
+      },
+      set currentTime(t) {
+        seek(start + t);
+      },
+      get duration() {
+        return Math.max(0, (end || dur) - start);
+      },
+      play() {
+        w.setVolume(Math.round(vol * 100));
+        w.play();
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            waiting = null;
+            w.pause();
+            reject(new Error('Playback was blocked'));
+          }, 8000);
+          waiting = () => {
+            clearTimeout(timer);
+            waiting = null;
+            resolve();
+          };
+        });
+      },
+      pause() {
+        w.pause();
+      },
+      addEventListener(type, fn) {
+        if (type === 'ended') ended.push(fn);
+      },
+    };
+    const finish = () => {
+      if (media.loop) {
+        seek(start);
+        w.play();
+      } else {
+        w.pause();
+        ended.forEach((fn) => fn());
+      }
+    };
+    w.bind(E.PLAY_PROGRESS, (e) => {
+      const t = (e.currentPosition || 0) / 1000;
+      if (waiting && t > 0) waiting();
+      if (seeking) {
+        if (Math.abs(t - seeking.to) > 2 && performance.now() < seeking.until) return;
+        seeking = null;
+      }
+      // The widget can only jump once it is playing
+      if (t < start - 0.5) return seek(start);
+      pos = t;
+      if (end && t >= end) finish();
+    });
+    w.bind(E.FINISH, finish);
+    return media;
+  }
+
   const fadeMs = (sec, def) => Math.round(Math.min(10, Math.max(0.3, +sec || def)) * 1000);
 
   const Music = {
@@ -1613,6 +1794,18 @@
         if (!cfg) return Promise.resolve(false);
         return Music.playMedia(() => ytPrepare(cfg).then((pl) => ytMedia(pl, cfg)), {
           key: 'yt:' + cfg.id,
+          volume: +m.volume || 0.6,
+          loop: m.loop !== false,
+          fade: m.fade !== false,
+          fadeIn: fadeMs(m.fadeIn, 2),
+          fadeOut: fadeMs(m.fadeOut, 3),
+        });
+      }
+      if (m.source === 'soundcloud') {
+        const cfg = scConfig(m);
+        if (!cfg) return Promise.resolve(false);
+        return Music.playMedia(() => scPrepare(cfg).then((w) => scMedia(w, cfg)), {
+          key: 'sc:' + cfg.url,
           volume: +m.volume || 0.6,
           loop: m.loop !== false,
           fade: m.fade !== false,

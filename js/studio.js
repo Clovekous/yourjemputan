@@ -650,12 +650,12 @@
     return m + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
   };
   function musicModeHTML(p) {
-    const mode = !p.music.enabled ? 'none' : ['upload', 'youtube'].includes(p.music.source) ? p.music.source : 'library';
+    const mode = !p.music.enabled ? 'none' : ['upload', 'youtube', 'soundcloud'].includes(p.music.source) ? p.music.source : 'library';
     const opt = (v, ic, label) =>
       `<button type="button" data-action="music-mode" data-arg="${v}" aria-pressed="${mode === v}"><i data-lucide="${ic}" aria-hidden="true"></i>${label}</button>`;
     return (
-      `<div class="fld"><span class="fld__label" id="mm-l">Music</span><div class="sk-seg sk-seg--full" role="group" aria-labelledby="mm-l">` +
-      opt('none', 'volume-x', 'None') + opt('youtube', 'youtube', 'YouTube') + opt('library', 'library', 'Library') + opt('upload', 'upload', 'Upload') +
+      `<div class="fld"><span class="fld__label" id="mm-l">Music</span><div class="sk-seg sk-seg--full music-modes" role="group" aria-labelledby="mm-l">` +
+      opt('none', 'volume-x', 'None') + opt('youtube', 'youtube', 'YouTube') + opt('soundcloud', 'cloud', 'SoundCloud') + opt('library', 'library', 'Library') + opt('upload', 'upload', 'Upload') +
       `</div><p class="fld__hint">Music starts only after a guest opens the invitation, as browsers require.</p></div>`
     );
   }
@@ -731,6 +731,8 @@
       ? `${tr.title} — ${tr.composer}`
       : /^yt:/.test(cur.key)
         ? 'YouTube song'
+        : /^sc:/.test(cur.key)
+        ? 'SoundCloud song'
         : (info && info.name) || 'Your audio';
     const pr = Music.progress();
     const seek = document.getElementById('mplayer-seek');
@@ -1187,7 +1189,7 @@
           { title: 'Background music', feature: 'song', fields: [{ type: 'custom', html: musicModeHTML }] },
           {
             title: 'Music library',
-            showIf: (pp) => allowed('song') && pp.music.enabled && !['upload', 'youtube'].includes(pp.music.source),
+            showIf: (pp) => allowed('song') && pp.music.enabled && !['upload', 'youtube', 'soundcloud'].includes(pp.music.source),
             fields: [
               { type: 'custom', html: musicLibraryHTML },
               {
@@ -1212,6 +1214,25 @@
               {
                 type: 'note', icon: 'info',
                 html: 'Use minutes:seconds, e.g. <strong>0:45</strong> to <strong>2:10</strong>. Leave “End at” empty to play to the end. Turn on <strong>Loop the track</strong> below to repeat that part. Some videos block playback on other websites; if yours won’t play, try another upload of the same song.',
+              },
+            ],
+          },
+          {
+            title: 'SoundCloud song',
+            desc: 'Paste the song’s SoundCloud link, then choose which part plays.',
+            showIf: (pp) => allowed('song') && pp.music.enabled && pp.music.source === 'soundcloud',
+            fields: [
+              { type: 'url', path: 'music.soundcloudUrl', label: 'SoundCloud link', validate: 'soundcloud', placeholder: 'https://soundcloud.com/artist/song', rerender: true },
+              {
+                type: 'row',
+                fields: [
+                  { type: 'text', path: 'music.ytStart', label: 'Start at', validate: 'clock', placeholder: '0:00', max: 8 },
+                  { type: 'text', path: 'music.ytEnd', label: 'End at', validate: 'clock', placeholder: 'End of song', max: 8 },
+                ],
+              },
+              {
+                type: 'note', icon: 'info',
+                html: 'In SoundCloud, tap <strong>Share</strong> then <strong>Copy link</strong>. Use a single track, not a playlist or profile. Times are minutes:seconds, e.g. <strong>0:45</strong> to <strong>2:10</strong>. Some tracks block playback on other websites or play only a 30-second preview; use the test button below to check yours.',
               },
             ],
           },
@@ -1694,7 +1715,7 @@
       });
     }
     if (path === 'music.enabled' && !value) Music.stop();
-    if (path === 'music.source' || path === 'music.trackId') Music.stop();
+    if (path === 'music.source' || path === 'music.soundcloudUrl' || path === 'music.trackId') Music.stop();
   }
 
   function onFileInput(input) {

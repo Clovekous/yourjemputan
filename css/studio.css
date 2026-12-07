@@ -2250,3 +2250,11 @@ kbd {
     padding: 0 16px;
   }
 }
+
+/* Music sources: five choices wrap onto two rows */
+.music-modes {
+  flex-wrap: wrap;
+}
+.music-modes > * {
+  flex: 1 0 30%;
+}
