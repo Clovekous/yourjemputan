@@ -1971,54 +1971,6 @@
   text-transform: uppercase;
   color: color-mix(in srgb, var(--c-gate-ink) 75%, transparent);
 }
-/* Envelope */
-.inv-gate--envelope {
-  background: color-mix(in srgb, var(--c-text) 14%, var(--c-bg));
-}
-.inv-gate__env {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transition: transform 1s cubic-bezier(0.6, 0, 0.4, 1) 0.6s, opacity 1s 0.6s;
-}
-.inv-gate__body {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(160deg, var(--c-surface), color-mix(in srgb, var(--c-surface) 85%, var(--c-text)));
-  clip-path: polygon(0 0, 50% 50%, 100% 0, 100% 100%, 0 100%);
-}
-.inv-gate__body::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top right, transparent 49.6%, color-mix(in srgb, var(--c-text) 12%, transparent) 50%, transparent 50.4%), linear-gradient(to top left, transparent 49.6%, color-mix(in srgb, var(--c-text) 12%, transparent) 50%, transparent 50.4%);
-}
-.inv-gate__flap {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 52%;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c-surface) 92%, var(--c-text)), color-mix(in srgb, var(--c-surface) 80%, var(--c-text)));
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  transform-origin: top center;
-  transition: transform 0.8s cubic-bezier(0.5, 0, 0.3, 1);
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.15));
-}
-.inv-gate--envelope.is-open .inv-gate__flap {
-  transform: rotateX(178deg);
-}
-.inv-gate--envelope.is-open .inv-gate__env {
-  transform: translateY(105%);
-  opacity: 0;
-}
-.inv-gate--envelope.is-open {
-  background: transparent;
-  transition: background 0.8s 0.9s;
-}
-.inv-gate--envelope .inv-gate__center {
-  margin-top: 8%;
-}
 .inv[data-tpl='malay-traditional'] .inv-gate,
 .inv[data-tpl='islamic-classic'] .inv-gate {
   --c-gate: var(--c-primary);
@@ -2170,8 +2122,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .inv-gate__door,
-  .inv-gate__flap,
-  .inv-gate__env,
   .inv-gate__center {
     transition: none;
   }
@@ -3185,27 +3135,6 @@
 }
 .inv-gate__door {
   transition-delay: 0.35s;
-}
-.inv-gate--envelope .inv-gate__center {
-  margin-top: 0;
-  padding: 26px 22px;
-  background: color-mix(in srgb, var(--c-bg) 94%, #fff);
-  border: 1px solid var(--c-line);
-  box-shadow: 0 24px 50px -30px rgba(0, 0, 0, 0.45);
-  width: min(84%, 340px);
-}
-.inv-gate--envelope .inv-gate__center::before {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
-  pointer-events: none;
-}
-.inv-gate--envelope .inv-gate__flap {
-  transition-delay: 0.35s;
-}
-.inv-gate--envelope .inv-gate__env {
-  transition-delay: 0.9s;
 }
 /* Curtain */
 .inv-gate__curtain {
@@ -4833,4 +4762,222 @@
 }
 .inv-sec.has-ls :is(p, li, blockquote, h1, h2, h3, cite, .inv-btn, .inv-link) {
   letter-spacing: var(--ls) !important;
+}
+
+/* ---------- Envelope opening: a sealed letter ----------
+   Closed: flap over pocket, held by a wax seal. openEnvelope() in invitation.js
+   animates the flap, slides the cover out and drops the envelope away. */
+.inv .inv-gate.inv-gate--envelope {
+  --c-gate-ink: var(--c-text);
+  --vh: var(--inv-vh, 100svh);
+  --env-w: min(86cqw, 440px, calc(var(--vh) * 0.56));
+  --env-paper: color-mix(in srgb, var(--c-surface) 88%, var(--c-accent));
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: 100%;
+  background: radial-gradient(90% 60% at 50% 48%, var(--c-bg), color-mix(in srgb, var(--c-bg) 84%, var(--c-accent)));
+}
+.inv-env__head,
+.inv-env__foot {
+  display: grid;
+  justify-items: center;
+  gap: 0.7em;
+  padding: 16px 24px;
+  text-align: center;
+}
+.inv-env__head {
+  align-self: end;
+  padding-bottom: clamp(16px, calc(var(--vh) * 0.045), 44px);
+  animation: inv-env-in 1.2s var(--m-ease) 0.15s backwards;
+}
+.inv-env__foot {
+  align-self: start;
+  padding-top: clamp(16px, calc(var(--vh) * 0.04), 40px);
+  animation: inv-env-in 1.2s var(--m-ease) 0.45s backwards;
+}
+.inv-env__foot .inv-gate__guest {
+  margin: 0 0 0.4em !important;
+}
+.inv-env__head .inv-gate__names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 0.22em;
+  font-size: clamp(1.7em, min(9.5cqw, calc(var(--vh) * 0.055)), 3em);
+}
+.inv-env__head .inv-gate__names b {
+  font-weight: inherit;
+}
+.inv-env__head .inv-gate__names span {
+  font-family: var(--f-display);
+  font-style: italic;
+}
+.inv-gate--envelope .inv-gate__btn {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+  color: var(--c-on-primary);
+}
+@keyframes inv-env-in {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
+.inv-env {
+  position: relative;
+  width: var(--env-w);
+  height: calc(var(--env-w) * 0.7);
+  cursor: pointer;
+  animation: inv-env-in 1.2s var(--m-ease) backwards;
+}
+.inv-env__part,
+.inv-env__clip {
+  position: absolute;
+  inset: 0;
+}
+.inv-env__part > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.inv-env__lining {
+  position: absolute;
+  background: color-mix(in srgb, var(--c-accent) 62%, var(--c-surface)) center / cover;
+}
+.inv-env__back {
+  z-index: 1;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--env-paper) 82%, var(--c-text));
+  box-shadow: 0 30px 50px -26px rgba(20, 20, 10, 0.5), 0 4px 14px rgba(20, 20, 10, 0.12);
+}
+.inv-env__back .inv-env__lining {
+  inset: 0 3%;
+  box-shadow: inset 0 0 0 200px rgba(0, 0, 0, 0.16);
+}
+.inv-env__clip {
+  z-index: 3;
+  clip-path: inset(-4000px -4000px 0 -4000px);
+  pointer-events: none;
+}
+.inv-env__front {
+  z-index: 4;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.inv-env__front path {
+  stroke: color-mix(in srgb, var(--c-text) 14%, transparent);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.inv-env__front .is-side {
+  fill: color-mix(in srgb, var(--env-paper) 95%, var(--c-text));
+}
+.inv-env__front .is-pocket {
+  fill: var(--env-paper);
+  filter: drop-shadow(0 -0.4px 0.8px rgba(20, 20, 10, 0.2));
+}
+.inv-env__flap {
+  z-index: 5;
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 4px 5px rgba(20, 20, 10, 0.2));
+}
+.inv-env__flap .is-flap {
+  fill: color-mix(in srgb, var(--env-paper) 92%, #fff);
+}
+/* Inside of the flap: patterned lining with a paper margin */
+.inv-env__flap .inv-env__lining {
+  inset: 0;
+  clip-path: polygon(6% 0, 94% 0, 50% 58%);
+  visibility: hidden;
+}
+.inv-env__flap.is-flipped {
+  z-index: 2;
+}
+.inv-env__flap.is-flipped .inv-env__lining {
+  visibility: visible;
+}
+
+/* Wax seal, carrying the couple's logo or initials */
+.inv-env__seal {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 62%;
+  width: 27%;
+  aspect-ratio: 1;
+  margin: -13.5% 0 0 -13.5%;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  border-radius: 48% 52% 50% 50% / 52% 49% 51% 48%;
+  color: color-mix(in srgb, var(--c-primary) 80%, #000);
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--c-accent) 55%, #fff), color-mix(in srgb, var(--c-accent) 85%, #fff) 55%, var(--c-accent));
+  box-shadow:
+    inset 0 0 0 5px color-mix(in srgb, var(--c-accent) 88%, #fff),
+    inset 0 0 0 6px rgba(0, 0, 0, 0.16),
+    inset 0 2px 8px 4px rgba(255, 255, 255, 0.18),
+    0 5px 10px -2px rgba(20, 20, 10, 0.4);
+}
+.inv-env__seal .inv-env__mono {
+  width: 64%;
+  height: 64%;
+  margin: 0;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+.inv .inv-env__seal .inv-env__mono img {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  mix-blend-mode: multiply;
+}
+.inv .inv-env__seal .inv-env__mono svg {
+  width: 100%;
+  height: 100%;
+  animation: none;
+}
+.inv-env__initials {
+  font-family: var(--f-display);
+  font-size: 1.5em;
+  line-height: 1;
+}
+.inv-env__initials i {
+  font-size: 0.6em;
+  margin: 0 0.1em;
+}
+.inv[data-decor='on'] .inv-gate:not(.is-open) .inv-env__seal {
+  animation: inv-seal 2.8s ease-in-out infinite;
+}
+@keyframes inv-seal {
+  50% { transform: scale(1.05); }
+}
+
+/* The letter: the invitation's own cover */
+.inv-letter {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+  text-align: initial;
+  background: var(--c-bg);
+  box-shadow: 0 0 18px rgba(20, 20, 10, 0.28);
+  will-change: transform;
+}
+.inv-letter.is-flat {
+  will-change: auto;
+}
+/* Match the cover as it looks once opened, so the hand-over is seamless */
+.inv .inv-letter .inv-open {
+  display: none;
+}
+.inv.is-locked .inv-letter .inv-cover__cue {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inv-env,
+  .inv-env__head,
+  .inv-env__foot,
+  .inv .inv-gate .inv-env__seal {
+    animation: none !important;
+  }
 }

@@ -768,15 +768,48 @@
       .join('')}</nav>`;
   }
 
+  /**
+   * Envelope opening: a sealed letter. On tap the flap lifts and the real cover
+   * (cloned into .inv-letter by openEnvelope) slides out and fills the screen.
+   */
+  function envelopeHTML(x) {
+    const [a, b] = couplePair(x.c);
+    const cv = x.c.cover;
+    const date = fmtDate(x.c.details.date, x.lang);
+    const lining = x.tpl.coverBg ? ` style="background-image:url('${esc((SK.ART_BASE || 'assets/art/') + x.tpl.coverBg + '.webp')}')"` : '';
+    const initial = (s) => esc([...String(s || '').trim()][0] || '');
+    const mono = monogramHTML(x, 'inv-env__mono') || `<span class="inv-env__initials">${initial(a.nick)}<i>&amp;</i>${initial(b.nick)}</span>`;
+    const svg = (paths) => `<svg viewBox="0 0 100 70" preserveAspectRatio="none">${paths}</svg>`;
+    return (
+      `<div class="inv-gate inv-gate--envelope">` +
+      `<div class="inv-env__head">` +
+      (cv.eyebrow ? `<p class="inv-gate__eyebrow">${esc(cv.eyebrow)}</p>` : '') +
+      `<p class="inv-gate__names"><b>${esc(a.nick)}</b><span>&amp;</span><b>${esc(b.nick)}</b></p>` +
+      (date ? `<p class="inv-gate__date">${esc(date)}</p>` : '') +
+      `</div>` +
+      `<div class="inv-env" data-act="gate" aria-hidden="true">` +
+      `<div class="inv-env__part inv-env__back"><div class="inv-env__lining"${lining}></div></div>` +
+      `<div class="inv-env__part inv-env__flap">${svg('<path class="is-flap" d="M0 0H100L54 42.5Q50 46 46 42.5Z"/>')}<div class="inv-env__lining"${lining}></div></div>` +
+      `<div class="inv-env__clip"><div class="inv-letter"></div></div>` +
+      `<div class="inv-env__part inv-env__front">${svg('<path class="is-side" d="M0 0L53 40L0 70Z"/><path class="is-side" d="M100 0L47 40L100 70Z"/><path class="is-pocket" d="M0 70L46 34.5Q50 31.5 54 34.5L100 70Z"/>')}</div>` +
+      `<div class="inv-env__seal">${mono}</div>` +
+      `</div>` +
+      `<div class="inv-env__foot">` +
+      `<p class="inv-gate__guest">${cv.guestLabel ? `<span>${esc(cv.guestLabel)}</span>` : ''}${x.guest ? `<strong>${esc(x.guest)}</strong>` : ''}</p>` +
+      `<button type="button" class="inv-btn inv-gate__btn" data-act="gate">${icon('mail-open')}<span>${esc(cv.buttonText || x.t.open)}</span></button>` +
+      `</div></div>`
+    );
+  }
+
   /** Pre-opening screen: monogram, heading, names, date, guest, open button. */
   function gateHTML(x) {
     const kind = x.p.theme.opening;
+    if (kind === 'envelope') return envelopeHTML(x);
     const [a, b] = couplePair(x.c);
     const cv = x.c.cover;
     const date = fmtDate(x.c.details.date, x.lang);
     const stage = {
       doors: `<div class="inv-gate__door inv-gate__door--l"></div><div class="inv-gate__door inv-gate__door--r"></div>`,
-      envelope: `<div class="inv-gate__env"><div class="inv-gate__body"></div><div class="inv-gate__flap"></div></div>`,
       curtain: `<div class="inv-gate__curtain inv-gate__curtain--l"></div><div class="inv-gate__curtain inv-gate__curtain--r"></div>`,
       arch: `<div class="inv-gate__veil"></div>`,
       fade: `<div class="inv-gate__veil"></div>`,
@@ -924,6 +957,75 @@
     requestAnimationFrame(() => scrollToEl(st, next));
   }
   /**
+   * Play the letter opening: seal breaks, flap lifts, the cover slides out of the
+   * pocket, then the envelope drops away while the cover grows to its real place.
+   * Returns the length in ms (0 when this gate has no envelope).
+   */
+  function openEnvelope(gate, inv) {
+    const env = gate.querySelector('.inv-env');
+    const cover = inv && inv.querySelector('.inv-cover');
+    if (!env || !cover) return 0;
+    const q = (s) => env.querySelector(s);
+    const letter = q('.inv-letter');
+    const flap = q('.inv-env__flap');
+    const W = env.offsetWidth;
+    const H = env.offsetHeight;
+    const gateH = gate.offsetHeight;
+    const top = env.offsetTop;
+
+    // The letter is the invitation's own cover
+    const page = cover.cloneNode(true);
+    page.removeAttribute('id');
+    page.removeAttribute('data-sec');
+    page.inert = true;
+    page.classList.remove('inv-anim');
+    page.classList.add('is-in');
+    letter.appendChild(page);
+
+    // Where the real cover sits, in the envelope's coordinates (previews may be scaled)
+    const g = gate.getBoundingClientRect();
+    const c = cover.getBoundingClientRect();
+    const k = g.width / gate.offsetWidth || 1;
+    const fx = (c.left - g.left) / k - env.offsetLeft;
+    const fy = (c.top - g.top) / k - top;
+    const Lw = cover.offsetWidth;
+    const Lh = gateH;
+    letter.style.width = Lw + 'px';
+    letter.style.height = Lh + 'px';
+    const s = (W * 0.9) / Lw;
+    const x0 = W * 0.05;
+    const y0 = H * 0.07;
+    // Rise as far as the screen allows, keeping the foot of the letter in the pocket
+    const y1 = y0 - Math.max(H * 0.3, Math.min(Lh * s - H * 0.2, top + y0 - 24));
+    const at = (x, y, z) => `translate(${x}px, ${y}px) scale(${z})`;
+    const drop = gateH - top + H;
+
+    const T = { flap: 350, flapDur: 900, rise: 1150, riseDur: 1300, grow: 2650, growDur: 1250 };
+    const run = (el, frames, delay, duration, easing) => el.animate(frames, { delay, duration, easing, fill: 'both' });
+
+    gate.querySelectorAll('.inv-env__head, .inv-env__foot').forEach((el) => run(el, [{ opacity: 1 }, { opacity: 0 }], 0, 500, 'ease-out'));
+    run(q('.inv-env__seal'), [
+      { transform: 'scale(1)', opacity: 1 },
+      { transform: 'scale(0.92)', opacity: 1, offset: 0.35 },
+      { transform: 'scale(1.35)', opacity: 0 },
+    ], 0, 520, 'ease-in-out');
+    run(flap, [{ transform: 'perspective(1100px) rotateX(0deg)' }, { transform: 'perspective(1100px) rotateX(180deg)' }], T.flap, T.flapDur, 'cubic-bezier(0.45, 0, 0.55, 1)');
+    // Edge-on: show the lining and tuck the flap behind the letter
+    setTimeout(() => flap.classList.add('is-flipped'), T.flap + T.flapDur / 2);
+
+    run(letter, [{ transform: at(x0, y0, s) }, { transform: at(x0, y1, s) }], T.rise, T.riseDur, 'cubic-bezier(0.4, 0, 0.2, 1)');
+    const ease = 'cubic-bezier(0.6, 0, 0.2, 1)';
+    const grow = letter.animate([{ transform: at(x0, y1, s) }, { transform: at(fx, fy, 1) }], { delay: T.grow, duration: T.growDur, easing: ease, fill: 'forwards' });
+    grow.onfinish = () => letter.classList.add('is-flat');
+    env.querySelectorAll('.inv-env__part').forEach((el) => run(el, [{ translate: '0 0' }, { translate: `0 ${drop}px` }], T.grow, T.growDur, ease));
+    // The pocket's bottom edge hides the rest of the letter, and falls with the envelope
+    run(q('.inv-env__clip'), [{ clipPath: 'inset(-4000px -4000px 0px -4000px)' }, { clipPath: `inset(-4000px -4000px ${-drop}px -4000px)` }], T.grow, T.growDur, ease);
+
+    const end = T.grow + T.growDur;
+    run(gate, [{ opacity: 1 }, { opacity: 0 }], end + 50, 300, 'linear');
+    return end + 380;
+  }
+  /**
    * Opening sequence: (1) refined opening animation, (2) music starts on this
    * tap (autoplay-safe), (3) the cover is revealed, (4) a slow glide into the
    * announcement, (5) navigation appears.
@@ -937,17 +1039,20 @@
     if (m && m.enabled && Music.state !== 'playing') Music.play(st.project);
     st.opened = true;
     const inv = st.root.querySelector('.inv');
-    if (inv) inv.classList.add('is-opening');
+    let wait = 1700;
+    const letter = !quick && gate.animate ? openEnvelope(gate, inv) : 0;
+    if (letter) wait = letter;
+    else if (inv) inv.classList.add('is-opening');
     setTimeout(() => {
       gate.remove();
       setLock(st, false);
       if (inv) inv.classList.remove('is-opening');
-    }, quick ? 0 : 1700);
+    }, quick ? 0 : wait);
     setTimeout(() => {
       const scroller = st.scroller || document.scrollingElement;
       if (scroller && scroller.scrollTop > 40) return;
       scrollToEl(st, st.root.querySelector('.inv-sec:not(.inv-cover)'));
-    }, quick ? 50 : 2900);
+    }, quick ? 50 : wait + 1600);
   }
 
   /* ---------- Slideshow gallery ---------- */
