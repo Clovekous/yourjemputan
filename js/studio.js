@@ -192,6 +192,24 @@
     UI.toast(`Package changed to ${pl.name}. You pay when you publish.`, { type: 'success' });
   }
 
+  /** Wedding planner (Gold): save the draft, then open its planner; otherwise offer Gold. */
+  async function openPlanner(e) {
+    e.preventDefault();
+    if (!allowed('planner')) {
+      const pl = SK.Plans.minPlanFor('planner');
+      if (!pl) return;
+      const ok = await UI.confirm({
+        title: `Upgrade to ${pl.name}?`,
+        message: `The wedding planner (budget, checklist, vendors, berian baskets, guests and seating) is included in the ${pl.name} package (${SK.Plans.price(pl.id)}). You only pay when you publish.`,
+        confirmText: `Upgrade to ${pl.name}`,
+      });
+      if (ok) upgradeTo(pl.id);
+      return;
+    }
+    await saveNow();
+    location.href = 'planner.html?id=' + encodeURIComponent(S.project.id);
+  }
+
   /* ======================================================================
      Rendering
      ====================================================================== */
@@ -2648,6 +2666,7 @@
     $$('[data-device]').forEach((b) => b.addEventListener('click', () => setDevice(b.dataset.device)));
     el.previewBtn.addEventListener('click', openPreview);
     $('#btn-share-draft').addEventListener('click', shareDraft);
+    $('#btn-planner').addEventListener('click', openPlanner);
     $('#btn-save').addEventListener('click', () => saveNow({ manual: true }));
     el.publish.addEventListener('click', publish);
     $('#btn-projects').addEventListener('click', openProjects);

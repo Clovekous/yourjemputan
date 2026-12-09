@@ -36,6 +36,7 @@
     { id: 'attendance', label: 'RSVP / attendance' },
     { id: 'wishes', label: 'Ucapan & doa (wishes)' },
     { id: 'gallery', label: 'Photo gallery' },
+    { id: 'planner', label: 'Wedding planner: budget, guests, seating & berian' },
   ];
 
   const PLANS = [
@@ -57,7 +58,7 @@
       id: 'gold',
       name: 'Gold',
       price: { BND: 30 },
-      blurb: 'Everything, including your photo gallery.',
+      blurb: 'The full package: every invitation feature, plus your own wedding planner.',
       popular: true,
       features: FEATURES.map((f) => f.id),
     },

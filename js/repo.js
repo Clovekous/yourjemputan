@@ -10,6 +10,7 @@
      published/{id}    public snapshot; readable only while active & not expired
        rsvps/{rid}     guest replies (create: anyone while live; read: owner/admin)
        wishes/{wid}    guest wishes (public read only when status == 'approved')
+     planners/{id}     Gold wedding planner for invitation {id} (owner only)
      admins/{uid}      admin accounts (created by hand in the console)
 
    Status: draft → pending (owner published, awaiting admin) → active (admin
@@ -29,6 +30,8 @@
     return status || 'draft';
   }
 
+  const PLANNER_KEY = 'serikad:v1:planner:';
+
   /* ---------------------------------------------------------------- Local */
   const Local = {
     mode: 'local',
@@ -46,6 +49,11 @@
     },
     async remove(id) {
       Storage.deleteProject(id);
+      try {
+        localStorage.removeItem(PLANNER_KEY + id);
+      } catch (e) {
+        /* storage blocked */
+      }
       Assets.gc(Storage.allAssetIds());
     },
     async duplicate(id) {
@@ -99,6 +107,21 @@
     },
     async getSettings() {
       return null;
+    },
+    async getPlanner(id) {
+      try {
+        return JSON.parse(localStorage.getItem(PLANNER_KEY + id) || 'null');
+      } catch (e) {
+        return null;
+      }
+    },
+    async savePlanner(id, state) {
+      try {
+        localStorage.setItem(PLANNER_KEY + id, JSON.stringify(state));
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, error: e };
+      }
     },
   };
 
@@ -205,6 +228,7 @@
       }
     },
     async remove(id) {
+      db().collection('planners').doc(id).delete().catch(() => {});
       try {
         await pubCol().doc(id).delete();
       } catch (e) {
@@ -342,6 +366,20 @@
       }
     },
 
+    /** Wedding planner (Gold): stored as one JSON string per invitation. */
+    async getPlanner(id) {
+      const d = await db().collection('planners').doc(id).get();
+      return d.exists ? JSON.parse(d.data().json || 'null') : null;
+    },
+    async savePlanner(id, state) {
+      try {
+        await db().collection('planners').doc(id).set({ ownerId: uid(), json: JSON.stringify(state), updatedAt: fsv().serverTimestamp() });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, error: e };
+      }
+    },
+
     /* ----- Admin (enforced by firestore.rules, not by this code) ----- */
     async adminSaveSettings(data) {
       await db()
@@ -418,7 +456,7 @@
   };
   [
     'list', 'get', 'create', 'save', 'remove', 'duplicate', 'publish', 'unpublish', 'getLastId', 'setLastId',
-    'getPublished', 'getDraft', 'sharePreview', 'stopPreview', 'getPreview', 'addEntry', 'approvedWishes', 'getSettings', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
+    'getPublished', 'getDraft', 'sharePreview', 'stopPreview', 'getPreview', 'addEntry', 'approvedWishes', 'getSettings', 'getPlanner', 'savePlanner', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
   ].forEach((k) => {
     SK.Repo[k] = (...args) => {
       const b = SK.Repo.backend;

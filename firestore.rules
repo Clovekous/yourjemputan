@@ -90,6 +90,21 @@ service cloud.firestore {
       allow delete: if owns(resource.data) || isAdmin();
     }
 
+    // ---- Wedding planner (Gold package): private to the invitation's owner.
+    //      Readable while it doesn't exist yet, so the page can tell "empty".
+    match /planners/{id} {
+      function inv() { return get(/databases/$(database)/documents/invitations/$(id)).data; }
+      allow read: if (signedIn() && (resource == null || resource.data.ownerId == request.auth.uid)) || isAdmin();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'json', 'updatedAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && inv().ownerId == request.auth.uid
+        && inv().plan == 'gold'
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 900000;
+      allow delete: if owns(resource.data) || isAdmin();
+    }
+
     // ---- Published snapshots (what guests see).
     match /published/{id} {
       allow read: if live(resource.data) || owns(resource.data) || isAdmin();

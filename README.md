@@ -42,6 +42,7 @@ python3 -m http.server 8080
 ```
 index.html           home page (designs, features, packages)
 studio.html          editor
+planner.html         wedding planner (Gold package): ?id=<invitation> or ?demo=1
 invitation.html      standalone published invitation
 css/styles.css       design tokens + shared UI components
 css/studio.css       editor layout
@@ -58,6 +59,8 @@ js/storage.js        localStorage projects + IndexedDB assets (swap for Supabase
 js/invitation.js     renderer shared by preview and public page, countdown, music
 js/studio.js         editor controller (schemas → panels, history, autosave, uploads)
 js/public.js         boots invitation.html
+js/planner.js        wedding planner: budget, checklist, vendors, berian baskets, guests (up to 600 pax), seating around the pelamin
+css/planner.css      wedding planner styles
 assets/images, assets/music   reserved for real assets
 ```
 

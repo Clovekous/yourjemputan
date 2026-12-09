@@ -1753,3 +1753,21 @@ body.home > .foot {
     width: auto;
   }
 }
+
+/* Gold: wedding planner link and tag */
+.plan__extra {
+  display: inline-block;
+  margin: -4px 0 14px;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.feat__tag {
+  font: 600 11px/1 var(--f-ui, sans-serif);
+  color: #7f6135;
+  background: #f4ecdd;
+  border-radius: 999px;
+  padding: 3px 8px;
+  vertical-align: middle;
+}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wedding planner · YourJemputan</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#1f1b16" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="css/planner.css?v=202612091600" />
+  </head>
+  <body>
+    <div class="pboot" id="boot" role="status">Opening your planner…</div>
+    <section class="gate" id="gate" hidden><div class="gate__card"><h1 id="gate-t"></h1><p id="gate-p"></p><div class="add" id="gate-b"></div></div></section>
+    <div id="app" hidden>
+      <div class="pbar"><a class="pbar__brand" href="index.html">YourJemputan</a><span class="pbar__tag">Wedding planner · Gold</span><span class="sp"></span><a class="pbar__btn" id="to-studio" href="studio.html">Back to invitation</a></div>
+      <div class="demo" id="demo" hidden>This is a sample planner. Every invitation on the Gold package comes with its own. <a href="index.html#packages">See packages</a></div>
+
+<header class="hd band"><div class="wrap">
+  <div>
+    <div class="mono"><input id="names" aria-label="Couple" style="font:inherit;width:100%;max-width:8em"></div>
+    <div class="meta">
+      <label>Wedding date<input id="date" type="date"></label>
+      <label style="flex:1 1 220px">Venue<input id="venue" type="text"></label>
+    </div>
+  </div>
+  <div class="count"><b id="days">–</b><span id="daysl">days to go</span></div>
+</div></header>
+
+<section class="band" aria-label="Overview"><div class="wrap ov">
+  <div>
+    <h2 style="margin-bottom:16px">Where the money is going</h2>
+    <div class="donut"><div class="dn"><svg viewBox="0 0 120 120" id="dsvg"></svg><div class="c"><b id="dleft"></b><span class="sm mut" id="dsub"></span></div></div><ul class="leg" id="leg"></ul></div>
+  </div>
+  <div class="meters" id="meters"></div>
+</div></section>
+
+<nav class="nav"><div class="wrap">
+  <a href="#budget">Budget</a><a href="#checklist">Checklist</a><a href="#vendors">Vendors</a><a href="#gifts">Gift exchange</a><a href="#guests">Guests</a><a href="#seating">Seating</a><a href="#remarks">Remarks</a>
+  <span class="sp"></span><span class="st" id="st"></span>
+  <button class="ghost" id="undo" disabled>Undo</button>
+</div></nav>
+
+<section class="band sec" id="budget"><div class="wrap">
+  <div class="sh"><h2>Budget</h2><label class="sm">Currency <select id="cur"><option value="B$">B$ (Brunei)</option><option value="RM">RM</option></select></label><label class="sm">Total budget <input id="bud" class="n" inputmode="numeric" style="width:8em;text-align:right"></label></div>
+  <div class="bg">
+    <div><h3>By category</h3><div class="cats" id="cats"></div>
+      <div class="key"><span style="--k:var(--ol)">Paid</span><span style="--k:var(--sage)">Still to pay</span><span style="--k:var(--line)">Estimate only</span></div></div>
+    <div><div class="scroll"><table id="btab"><thead><tr><th>Item</th><th>Category</th><th class="num">Estimate</th><th class="num">Actual</th><th class="num">Paid</th><th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+      <form class="add" id="badd"><input type="text" id="bn" placeholder="New item, e.g. Bunga manggar" required><select id="bc" aria-label="Category"></select><input id="be" inputmode="numeric" placeholder="Estimate" style="width:9em"><button>Add item</button></form>
+      <p class="sm mut">Actual is the quoted or contracted price. Leave it blank while you only have an estimate.</p></div>
+  </div>
+</div></section>
+
+<section class="band sec" id="checklist"><div class="wrap">
+  <div class="sh"><h2>Checklist</h2><div class="flt" id="flt"><button data-f="all" class="on">All</button><button data-f="open">To do</button><button data-f="done">Done</button></div></div>
+  <div class="phases" id="phases"></div>
+  <form class="add" id="tadd"><input type="text" id="tt" placeholder="New task" required><select id="tp" aria-label="When"></select><input type="date" id="td" aria-label="Due"><button>Add task</button></form>
+</div></section>
+
+<section class="band sec" id="vendors"><div class="wrap">
+  <div class="sh"><h2>Vendors</h2><span class="sm mut" id="vcount"></span></div>
+  <div class="vsum" id="vsum" aria-label="Vendors by status"></div>
+  <div class="vendors" id="vlist"></div>
+  <form class="add" id="vadd"><input type="text" id="vn" placeholder="Vendor name" required><select id="vc" aria-label="Category"></select><input type="text" id="vp" placeholder="Phone or email" style="flex:1 1 160px"><button>Add vendor</button></form>
+</div></section>
+
+<section class="band sec" id="gifts"><div class="wrap">
+  <div class="sh"><h2>Gift exchange (hantar berian)</h2><span class="sm mut" id="gxsum"></span></div>
+  <div class="gx" id="gx"></div>
+  <p class="sm mut">Each basket is one tray (dulang); tick what is already inside. The baskets and contents are typical examples. Change them to match your families' adat.</p>
+</div></section>
+
+<section class="band sec" id="guests"><div class="wrap">
+  <div class="sh"><h2>Guests</h2><label class="sm">Guest limit (pax) <input id="lim" inputmode="numeric" style="width:6em;text-align:right"></label></div>
+  <div class="mix" id="mix"></div>
+  <form class="add" id="gadd" style="margin:0"><input type="text" id="gn" placeholder="Guest or family name" required><label class="sm" style="display:flex;align-items:center;gap:6px">Pax<input id="gx" type="number" min="1" max="99" value="1" style="width:4.5em"></label><select id="gs" aria-label="Side"><option value="B">Bride's side</option><option value="G">Groom's side</option></select><select id="gf" aria-label="Family" class="famsel"></select><select id="gr" aria-label="RSVP"><option value="yes">Attending</option><option value="maybe">Not replied</option><option value="no">Can't make it</option></select><button>Add guest</button></form>
+  <details class="bulk"><summary>Add many at once</summary>
+    <p class="sm mut" style="margin:0 0 8px">One guest or family per line. End a line with a number for pax, for example: Pak Long Rahim sekeluarga, 5</p>
+    <textarea id="bt" rows="6" aria-label="Guest lines"></textarea>
+    <div class="add"><select id="bs" aria-label="Side"><option value="B">Bride's side</option><option value="G">Groom's side</option></select><select id="bf" aria-label="Family" class="famsel"></select><select id="br" aria-label="RSVP"><option value="maybe">Not replied</option><option value="yes">Attending</option></select><button type="button" id="bulkgo">Add these guests</button><span class="sm mut" id="bmsg" style="align-self:center"></span></div>
+  </details>
+  <div class="add" style="margin:6px 0 10px"><input type="search" id="gq" placeholder="Search guests" style="flex:1 1 180px"><select id="fs" aria-label="Filter side"><option value="">Both sides</option><option value="B">Bride's side</option><option value="G">Groom's side</option></select><select id="ff" aria-label="Filter family"></select><select id="fr" aria-label="Filter RSVP"><option value="">Any RSVP</option><option value="yes">Attending</option><option value="maybe">Not replied</option><option value="no">Can't make it</option></select><select id="ft" aria-label="Filter table"></select></div>
+  <div class="gl"><table><thead><tr><th>Name</th><th>Pax</th><th>Side</th><th>Family</th><th>RSVP</th><th>Table</th><th></th></tr></thead><tbody id="gtab"></tbody></table></div>
+  <div class="add" style="justify-content:space-between;align-items:center"><span class="sm mut" id="gshow"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="more" type="button">Show 100 more</button><button class="ghost" id="clearg" type="button">Remove all guests</button></span></div>
+</div></section>
+
+<section class="band sec" id="seating"><div class="wrap">
+  <div class="sh"><h2>Seating arrangement</h2><span class="sm mut" id="seatsum"></span></div>
+  <div class="seat">
+    <div><div class="floor" id="floor"></div>
+      <div class="legend2"><span><i class="sw" style="display:inline-block;background:var(--blush);vertical-align:-1px"></i> Bride's side</span><span><i class="sw" style="display:inline-block;background:var(--ol);vertical-align:-1px"></i> Groom's side</span><span>Tap a table to edit it, or drag a guest onto it</span></div>
+      <div class="add" style="align-items:center"><label class="sm" style="display:flex;align-items:center;gap:6px">Add<input id="tcount" type="number" min="1" max="80" value="1" style="width:4.5em"></label><label class="sm" style="display:flex;align-items:center;gap:6px">tables of<input id="tcap" type="number" min="1" max="20" value="10" style="width:4.5em">seats</label><select id="tside" aria-label="Place in hall"><option value="">Centre</option><option value="B">Bride's side</option><option value="G">Groom's side</option></select><button class="ghost" id="addtbl" type="button">Add tables</button></div></div>
+    <div class="side">
+      <div class="card" id="tpanel"></div>
+      <div class="card"><h3>Not seated yet <span class="mut" id="ucount"></span></h3>
+        <div class="add" style="margin:0 0 10px"><input type="search" id="uq" placeholder="Search" style="flex:1 1 120px"><select id="us" aria-label="Side"><option value="">Both sides</option><option value="B">Bride's</option><option value="G">Groom's</option></select><select id="uf" aria-label="Family"></select></div>
+        <div class="chips" id="unseat"></div>
+        <div class="add"><button id="fill" type="button">Fill this table</button></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band sec" id="remarks"><div class="wrap">
+  <div class="sh"><h2>Remarks</h2></div>
+  <form class="add" id="nadd" style="margin:0 0 18px"><textarea id="nt" rows="2" placeholder="A note for later: vendor contact, family request, an idea…" required></textarea><select id="ng" aria-label="Tag"></select><button>Add note</button></form>
+  <div class="notes" id="notes"></div>
+</div></section>
+<p class="foot" id="samplenote" hidden>Names, prices and dates here are sample entries.</p>
+<p class="foot">Your planner is private to your account. Guests never see it.</p>
+    </div>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+    <script src="js/app.js?v=202612091600"></script>
+    <script src="js/templates.js?v=202612091600"></script>
+    <script src="js/model.js?v=202612091600"></script>
+    <script src="js/plans.js?v=202612091600"></script>
+    <script src="js/firebase-config.js?v=202612091600"></script>
+    <script src="js/auth.js?v=202612091600"></script>
+    <script src="js/storage.js?v=202612091600"></script>
+    <script src="js/repo.js?v=202612091600"></script>
+    <script src="js/planner.js?v=202612091600"></script>
+  </body>
+</html>

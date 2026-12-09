@@ -96,6 +96,7 @@
         `<p class="plan__price"><strong>${esc(Plans.price(p.id, currency))}</strong><span>per card</span></p>` +
         `<p class="plan__blurb">${esc(p.blurb)}</p>` +
         `<ul class="plan__list">${list}</ul>` +
+        (Plans.has(p.id, 'planner') ? `<a class="plan__extra" href="planner.html?demo=1">See the wedding planner</a>` : '') +
         `<div class="plan__btns"><a class="h-btn h-btn--dark" href="${studioUrl(p.id)}">Choose ${esc(p.name)}</a>` +
         `<button type="button" class="h-btn h-btn--ghost" data-preview-plan="${p.id}">Live preview</button></div>` +
         `</article>`
@@ -248,6 +249,9 @@
       `<span class="acct__tile" style="${tileStyle(r.templateId)}" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>` +
       `<span class="acct__info"><strong>${esc(name)}</strong>` +
       `<small><span class="acct__status ${cls}">${esc(label)}</span>${plan ? ' · ' + esc(plan.name) : ''} · ${esc(SK.util.timeAgo(r.updatedAt))}</small></span></a>` +
+      (plan && Plans.has(plan.id, 'planner')
+        ? `<a class="acct__del" href="planner.html?id=${encodeURIComponent(r.id)}" aria-label="Wedding planner for ${esc(name)}" title="Wedding planner"><i data-lucide="clipboard-list" aria-hidden="true"></i></a>`
+        : '') +
       (st === 'draft'
         ? `<button type="button" class="acct__del" data-del="${esc(r.id)}" aria-label="Delete draft ${esc(name)}" title="Delete draft"><i data-lucide="trash-2" aria-hidden="true"></i></button>`
         : '') +

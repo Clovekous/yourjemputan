@@ -1,0 +1,307 @@
+/* ==========================================================================
+   YourJemputan — wedding planner (Gold package).
+   Budget, checklist, vendors, berian baskets, guests and the hall seating
+   plan for one invitation. Saved per invitation through SK.Repo
+   (Firestore planners/{id}, or localStorage in demo mode).
+   planner.html?id=<invitation id>   the couple's own planner
+   planner.html?demo=1               read-only sample, not saved
+   ========================================================================== */
+(function () {
+'use strict';
+const CATS=[["venue","Venue","#7f6135"],["food","Catering","#c9a66b"],["deco","Pelamin & deco","#d98f84"],["attire","Attire & make-up","#a0566a"],["photo","Photo & video","#5f7f7a"],["gifts","Berian & doorgift","#d9b77e"],["ent","Entertainment","#9b8bb4"],["misc","Invites & misc","#a39e93"]];
+const PH=["12 months before","9–6 months","6–3 months","3–1 months","Final month","Wedding week"];
+const VST=[["enquiring","Enquiring","#e3dccf"],["quoted","Quoted","#d9b77e"],["booked","Booked","#a9bb8c"],["paid","Paid in full","#7f9467"]];
+const STAGE=`<svg viewBox="0 0 600 175" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="300" cy="162" rx="250" ry="10" fill="var(--ink)" opacity=".08"/>
+<path d="M120 128V62Q120 8 300 8Q480 8 480 62V128Z" fill="var(--blushbg)" stroke="var(--ol)" stroke-width="2"/><path d="M150 128V70Q150 30 300 30Q450 30 450 70V128" fill="none" stroke="var(--ol)" stroke-width="1" opacity=".5"/>
+<path d="M120 62Q120 8 300 8Q480 8 480 62Q430 40 380 58Q340 30 300 52Q260 30 220 58Q170 40 120 62Z" fill="var(--sage)"/>
+<path d="M120 62Q150 100 132 128H120Z M480 62Q450 100 468 128H480Z" fill="var(--ol)" opacity=".85"/>
+${[150,190,230,270,300,330,370,410,450].map((x,i)=>`<circle cx="${x}" cy="${i%2?50:44}" r="${i===4?10:7}" fill="${i%2?"var(--blush)":"#f4d8d2"}"/>`).join("")}
+<rect x="80" y="126" width="440" height="22" rx="4" fill="var(--ol)"/><rect x="80" y="126" width="440" height="4" fill="#fff" opacity=".25"/><rect x="170" y="148" width="260" height="12" rx="3" fill="var(--sage)"/>
+<g fill="#f6efe2" stroke="#c9a76a" stroke-width="2"><path d="M238 126V82Q238 66 258 66Q278 66 278 82V126Z"/><path d="M322 126V82Q322 66 342 66Q362 66 362 82V126Z"/></g>
+<rect x="232" y="108" width="52" height="12" rx="4" fill="var(--blush)"/><rect x="316" y="108" width="52" height="12" rx="4" fill="var(--ol)"/></svg>`;
+const FAM=[["imm","Immediate family"],["father","Father's side"],["mother","Mother's side"],["friends","Friends"],["work","Work"],["neigh","Neighbours"],["other","Other"]];
+const TAGS=[["Vendor","#5f7f7a"],["Family","#e29a90"],["Payment","#d9b77e"],["Idea","#9b8bb4"],["Other","#a39e93"]];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rm=n=>(S.cur||"B$")+" "+Math.round(n).toLocaleString("en-MY");
+const num=v=>{const n=parseFloat(String(v).replace(/[^\d.]/g,""));return isFinite(n)?n:0};
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const fmtD=s=>{if(!s)return"";const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-GB",{day:"numeric",month:"short"})};
+let uid=1;const nid=p=>p+(uid++);
+// Sample planner shown at planner.html?demo=1 (compact arrays, expanded by expand()).
+const SAMPLE={"v":1,"info":{"names":"Sarah & Adam","date":"2027-06-12","venue":"Dewan Seri Kenanga, Bandar Seri Begawan"},"budget":60000,
+"items":[["Dewan hire (reception)","venue",12000,12000,6000],["Akad nikah at masjid","venue",800,800,800],["Catering, 800 pax","food",14400,14400,4000],["Kenduri doa selamat","food",1500,0,0],["Pelamin package","deco",6500,6800,2000],["Fresh flowers","deco",1200,0,0],["Akad and sanding outfits","attire",4000,3600,3600],["Mak andam","attire",2500,2500,1000],["Photographer","photo",3500,3500,1000],["Videographer","photo",2500,0,0],["Doorgifts, 800 pcs","gifts",2400,2240,2240],["Berian trays","gifts",1800,0,0],["Kompang and DJ","ent",1500,0,0],["Digital invitation","misc",150,150,150],["Printing and signage","misc",400,0,0]],
+"tasks":[[0,"Set the date and total budget","2026-05-10",1],[0,"Book the dewan","2026-06-15",1],[0,"Book akad nikah slot at masjid","2026-07-01",1],[0,"Attend kursus pra-perkahwinan","2026-08-20",1],[1,"Book caterer after food tasting","2026-09-15",1],[1,"Book photographer","2026-10-01",1],[1,"Choose pelamin vendor","2026-11-15",1],[1,"Submit permohonan nikah","2026-12-05",0],[2,"Order outfits","2027-01-10",1],[2,"Make-up trial with mak andam","2027-02-15",0],[2,"Order doorgifts","2027-02-20",1],[2,"Send digital invitation","2027-03-01",0],[3,"Confirm RSVP numbers with caterer","2027-05-01",0],[3,"Finalise seating plan","2027-05-20",0],[3,"Prepare berian trays","2027-05-25",0],[4,"Settle final vendor payments","2027-06-01",0],[4,"Collect outfits","2027-06-05",0],[5,"Akad nikah rehearsal","2027-06-10",0],[5,"Pack the day-of kit","2027-06-11",0]],
+"cur":"B$","limit":600,"gifts":[["G","Berian (wang belanja)",0,"ready",[["Wang berian, in envelope",1],["Card with the amount",1]]],["G","Cincin & barang kemas",0,"bought",[["Cincin",1],["Rantai leher",1],["Gelang tangan",1]]],["G","Pakaian & kain sutera",450,"bought",[["Kain sutera, 2 pasang",1],["Baju kurung",1],["Tudung",1]]],["G","Kasut & beg tangan",380,"buy",[["Kasut",1],["Beg tangan",0]]],["G","Alat solek & wangian",250,"buy",[["Set alat solek",0],["Minyak wangi",1],["Losyen",0]]],["G","Telekung & sejadah",120,"bought",[["Telekung",1],["Sejadah",1]]],["G","Kek",90,"buy",[["Kek lapis",0]]],["G","Buah-buahan",60,"buy",[["Anggur",0],["Epal",0],["Oren",0]]],["G","Coklat",70,"buy",[["Coklat bouquet",0]]],["B","Kain tenunan Brunei",600,"bought",[["Kain tenunan, 1 set",1]]],["B","Baju cara Melayu",350,"buy",[["Baju cara Melayu",0],["Kain samping",1]]],["B","Songkok & capal",120,"buy",[["Songkok",1],["Capal",0]]],["B","Jam tangan",300,"bought",[["Jam tangan",1]]],["B","Minyak wangi",180,"buy",[["Minyak wangi",0],["Deodoran",0]]],["B","Dompet & tali pinggang",150,"buy",[["Dompet",1],["Tali pinggang",0]]],["B","Sejadah & Al-Quran",140,"ready",[["Sejadah",1],["Al-Quran",1],["Tasbih",1]]],["B","Kuih tradisional",80,"buy",[["Kuih penyaram",0],["Kuih cincin",0]]],["B","Buah-buahan",60,"buy",[["Anggur",0],["Epal",0]]],["B","Coklat",70,"buy",[["Coklat",0]]],["B","Kek",90,"buy",[["Kek lapis",0]]]],"tables":[["VIP: parents",10,""],["Bride: father's side",10,"B"],["Bride: mother's side",10,"B"],["Groom: father's side",10,"G"],["Groom: mother's side",10,"G"],["University friends",10,""],["Office",10,""],["Neighbours",10,"B"],["Table 9",10,"B"],["Table 10",10,"G"]],
+"guests":[["Ibu & ayah (bride)","B","imm",2,"yes",0],["Ibu & ayah (groom)","G","imm",2,"yes",0],["Pak Long Rahim sekeluarga","B","father",4,"yes",1],["Mak Ngah Siti & Pak Ngah Kamal","B","father",2,"yes",1],["Tok Wan","B","father",1,"yes",1],["Pak Su Hisham sekeluarga","B","father",3,"maybe",1],["Mak Long Ani sekeluarga","B","mother",5,"yes",2],["Kak Yati & Abang Faiz","B","mother",2,"yes",2],["Mak Teh Zura","B","mother",1,"yes",2],["Pak Uda Azman sekeluarga","G","father",5,"yes",3],["Opah","G","father",1,"yes",3],["Abang Hafiz & Kak Mira","G","father",2,"yes",3],["Mak Andak Rosnah sekeluarga","G","mother",6,"yes",4],["Adik Danish","G","mother",1,"yes",4],["Aina","B","friends",1,"yes",5],["Farah","B","friends",1,"yes",5],["Syafiq","G","friends",1,"yes",5],["Irfan","G","friends",1,"maybe",5],["Nadia","B","friends",1,"yes",5],["Wei Ling","B","friends",1,"yes",5],["Arjun","G","friends",1,"yes",5],["En. Zul & isteri","G","work",2,"yes",6],["Puan Rina","B","work",1,"yes",6],["Hakimi","G","work",1,"maybe",6],["Sarah Tan","B","work",1,"yes",6],["Mak Cik Timah & suami","B","neigh",2,"yes",7],["Pak Cik Osman & isteri","B","neigh",2,"yes",7],["Kak Ros","G","neigh",1,"maybe",7],["Mak Lang Hasnah sekeluarga","B","mother",4,"yes",-1],["Pak Ngah Yusof sekeluarga","G","father",5,"maybe",-1],["Amirul","G","friends",1,"yes",-1],["Liyana","B","friends",1,"yes",-1],["Haziq","G","friends",1,"maybe",-1],["Balqis","B","friends",1,"yes",-1],["Cikgu Hamidah","B","other",1,"maybe",-1],["Ustaz Kamil","G","other",1,"yes",-1],["Uncle Lim & family","G","work",3,"no",-1]],
+"vendors":[["Dewan Seri Kenanga","venue","Encik Faizal","555 0101","booked","Deposit paid. Hall access from 7am."],["Rasa Kampung Catering","food","Kak Ina","555 0142","booked","Nasi minyak set B, 800 pax."],["Laman Pelamin","deco","Wani","555 0177","booked","Balance $4,800 due 29 May."],["Teratai Bridal","attire","Puan Sal","555 0110","paid","Fitting 2 in March."],["Andam by Liza","attire","Liza","555 0193","booked","Trial booked 15 Feb."],["Lensa Kita Studio","photo","Amir","555 0125","booked","2 photographers, akad and sanding."],["Frame Motion Films","photo","Danial","555 0168","quoted","Quote $2,500. Compare with one more."],["Kompang Warisan","ent","Pak Mat","555 0139","enquiring","Asked about 12-person group."],["Bunga Rampai Florist","deco","Mei","555 0154","enquiring",""]],
+"notes":[["Vendor","Caterer: lauk menu final by 1 May. Ask for extra 50 pax buffer at $15.","2026-11-20"],["Family","Tok Wan needs a seat near the exit, close to the bride's family table.","2026-11-28"],["Idea","Doorgift tag: \"Terima kasih\" with the M&H monogram in olive.","2026-12-01"],["Payment","Pelamin balance $4,800 due two weeks before the day.","2026-12-03"]]};
+function expand(r){
+  if(r.v===2)return r;
+  const tables=r.tables.map(([n,cap,sd])=>({id:nid("t"),n,cap,sd:typeof sd==="string"?sd:""}));
+  return{v:2,info:r.info,budget:r.budget,
+    items:r.items.map(([n,c,e,a,p])=>({id:nid("b"),n,c,e,a,p})),
+    tasks:r.tasks.map(([ph,t,d,done])=>({id:nid("k"),ph,t,d,done:!!done})),
+    cur:r.cur,gifts:(r.gifts||[]).map(([sd,n,c,st,it])=>({id:nid("x"),s:sd,n,c,st,items:(it||[]).map(([t,d])=>({id:nid("y"),t,done:!!d}))})),limit:r.limit||600,tables,guests:r.guests.map(([n,s,fam,x,r2,t])=>({id:nid("g"),n,s,fam,x,r:r2,t:t>=0?tables[t].id:null})),
+    notes:r.notes.map(([tag,t,d])=>({id:nid("n"),tag,t,d})),
+    vendors:(r.vendors||[]).map(([n,c,who,ph,st,note])=>({id:nid("v"),n,c,who,ph,st,note}))};
+}
+let S=null;
+const bump=()=>{for(const m of JSON.stringify(S).matchAll(/"id":"[a-z](\d+)"/g))if(+m[1]>=uid)uid=+m[1]+1};
+const norm=()=>{S.cur=S.cur||"B$";S.gifts=S.gifts||[];S.gifts.forEach(g=>g.items=g.items||[]);S.tables.forEach(t=>{t.sd=t.sd||"";delete t.head});S.limit=S.limit||600;S.vendors=S.vendors||[];S.guests.forEach(g=>{g.x=Math.max(1,+g.x||1);g.fam=g.fam||"other"})};
+let dirty=false,hist=[],sel=null,filt="all",shown=100,armed=0,saveT=0,pid=null,demo=false;const F={q:"",s:"",f:"",r:"",t:""};
+document.querySelectorAll(".famsel").forEach(e=>e.innerHTML=FAM.map(([k,l])=>`<option value="${k}">${l}</option>`).join(""));
+$("#ff").innerHTML=`<option value="">All families</option>`+FAM.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("#uf").innerHTML=`<option value="">All families</option>`+FAM.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("#gf").value="father";$("#bf").value="father";
+function setStatus(t,bad){const e=$("#st");e.textContent=t;e.classList.toggle("late",!!bad)}
+function persist(){if(demo)return;dirty=true;clearTimeout(saveT);setStatus("Saving…");saveT=setTimeout(saveNow,1200)}
+async function saveNow(){if(demo||!pid)return;clearTimeout(saveT);const res=await SK.Repo.savePlanner(pid,S).catch(e=>({ok:false,error:e}));
+  if(res&&res.ok){dirty=false;setStatus("All changes saved")}else{setStatus("Couldn't save. Trying again…",true);saveT=setTimeout(saveNow,8000)}}
+window.addEventListener("beforeunload",e=>{if(dirty&&!demo){saveNow();e.preventDefault();e.returnValue=""}});
+function commit(fn){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();fn();dirty=true;persist();render()}
+const planned=i=>i.a>0?i.a:i.e;
+
+function renderHead(){
+  for(const k of["names","date","venue"])if(document.activeElement!==$("#"+k))$("#"+k).value=S.info[k]||"";
+  const[y,m,d]=(S.info.date||"").split("-").map(Number);const t=new Date();t.setHours(0,0,0,0);
+  const n=y?Math.round((new Date(y,m-1,d)-t)/864e5):null;
+  $("#days").textContent=n==null?"–":n>0?n:n===0?"Today":"Married";$("#daysl").textContent=n>0?(n===1?"day to go":"days to go"):n===0?"is the day":"";
+}
+function renderOverview(){
+  const C=2*Math.PI*48,tot=S.items.reduce((s,i)=>s+planned(i),0),scale=Math.max(S.budget,tot)||1;
+  let off=0,arcs=`<circle cx="60" cy="60" r="48" fill="none" stroke="var(--panel)" stroke-width="16"/>`;
+  const byCat=CATS.map(([k,l,c])=>({k,l,c,v:S.items.filter(i=>i.c===k).reduce((s,i)=>s+planned(i),0)}));
+  for(const x of byCat){if(!x.v)continue;const len=x.v/scale*C;arcs+=`<circle cx="60" cy="60" r="48" fill="none" stroke="${x.c}" stroke-width="16" stroke-dasharray="${Math.max(len-1,0)} ${C}" stroke-dashoffset="${-off}"/>`;off+=len}
+  $("#dsvg").innerHTML=arcs;
+  const left=S.budget-tot;$("#dleft").textContent=rm(Math.abs(left));$("#dleft").className=left<0?"late":"";
+  if(!S.budget){$("#dleft").textContent=rm(tot);$("#dleft").className="";$("#dsub").textContent="planned · set a total budget below"}else $("#dsub").textContent=left<0?"over budget":`left of ${rm(S.budget)}`;
+  $("#leg").innerHTML=byCat.map(x=>`<li><i class="sw" style="background:${x.c}"></i><span>${x.l}</span><span class="num">${rm(x.v)}</span></li>`).join("");
+  const paid=S.items.reduce((s,i)=>s+(+i.p||0),0),done=S.tasks.filter(t=>t.done).length,td=today();
+  const coming=S.guests.filter(g=>g.r!=="no"),hc=coming.reduce((s,g)=>s+(+g.x||1),0),seated=coming.filter(g=>g.t).reduce((s,g)=>s+(+g.x||1),0);
+  const late=S.tasks.filter(t=>!t.done&&t.d&&t.d<td).length;
+  const nx=S.tasks.filter(t=>!t.done).sort((a,b)=>(a.d||"9")<(b.d||"9")?-1:1).slice(0,3);
+  const pc=(a,b)=>b?Math.min(100,a/b*100):0;
+  $("#meters").innerHTML=`
+  <div class="mt"><div class="row"><span>Paid so far</span><b>${rm(paid)}</b></div><div class="bar"><i style="width:${pc(paid,tot)}%;background:var(--ol)"></i></div><div class="sm mut">${Math.round(pc(paid,tot))}% of ${rm(tot)} planned spend · ${rm(tot-paid)} still to pay</div></div>
+  <div class="mt"><div class="row"><span>Checklist</span><b>${done} / ${S.tasks.length}</b></div><div class="bar"><i style="width:${pc(done,S.tasks.length)}%;background:var(--ol)"></i></div><div class="sm ${late?"late":"mut"}">${late?`${late} task${late>1?"s":""} past due`:"Nothing overdue"}</div></div>
+  <div class="mt"><div class="row"><span>Guests seated (pax)</span><b>${seated} / ${hc}</b></div><div class="bar"><i style="width:${pc(seated,hc)}%;background:var(--blush)"></i></div><div class="sm ${hc>S.limit?"late":"mut"}">${hc} pax coming against a limit of ${S.limit} · ${hc-seated} still to seat</div></div>
+  <div class="mt"><div class="row"><span>Berian baskets decorated</span><b>${S.gifts.filter(g=>g.st==="ready").length} / ${S.gifts.length}</b></div><div class="bar"><i style="width:${pc(S.gifts.filter(g=>g.st==="ready").length,S.gifts.length)}%;background:var(--blush)"></i></div><div class="sm mut">${S.gifts.filter(g=>g.s==="G").length} from the groom's side · ${S.gifts.filter(g=>g.s==="B").length} from the bride's side</div></div>
+  <div class="mt"><span>Next up</span><ul class="next">${nx.map(t=>`<li><span>${esc(t.t)}</span><span class="nw ${t.d&&t.d<td?"late":"mut"}">${esc(fmtD(t.d))}</span></li>`).join("")||"<li class='mut'>All done</li>"}</ul></div>`;
+}
+function renderBudget(){
+  $("#cur").value=S.cur;if(document.activeElement!==$("#bud"))$("#bud").value=S.budget.toLocaleString("en-MY");
+  const opts=c=>CATS.map(([k,l])=>`<option value="${k}"${k===c?" selected":""}>${l}</option>`).join("");
+  $("#bc").innerHTML=opts("food");
+  const max=Math.max(1,...CATS.map(([k])=>S.items.filter(i=>i.c===k).reduce((s,i)=>s+Math.max(i.e,i.a||0),0)));
+  $("#cats").innerHTML=CATS.map(([k,l])=>{const it=S.items.filter(i=>i.c===k);const p=it.reduce((s,i)=>s+(+i.p||0),0),a=it.reduce((s,i)=>s+(+i.a||0),0),e=it.reduce((s,i)=>s+(i.a>0?0:+i.e||0),0);
+    if(!it.length)return"";return`<div class="cat"><div class="row"><span>${l}</span><span class="num">${rm(a+e)}</span></div><div class="bar"><i style="width:${p/max*100}%;background:var(--ol)"></i><i style="width:${Math.max(a-p,0)/max*100}%;background:var(--sage)"></i><i style="width:${e/max*100}%;background:var(--line)"></i></div></div>`}).join("");
+  $("#btab tbody").innerHTML=S.items.map(i=>`<tr><td><input type="text" id="b-${i.id}-n" data-b="${i.id}" data-f="n" value="${esc(i.n)}" aria-label="Item"></td><td><select id="b-${i.id}-c" data-b="${i.id}" data-f="c" aria-label="Category">${opts(i.c)}</select></td>
+   ${["e","a","p"].map(f=>`<td><input class="n" inputmode="numeric" id="b-${i.id}-${f}" data-b="${i.id}" data-f="${f}" value="${i[f]?(+i[f]).toLocaleString("en-MY"):""}" aria-label="${f}"></td>`).join("")}
+   <td><button class="x" data-del="items" data-id="${i.id}" aria-label="Delete ${esc(i.n)}">×</button></td></tr>`).join("");
+  const sum=f=>S.items.reduce((s,i)=>s+(+i[f]||0),0);
+  $("#btab tfoot").innerHTML=`<tr><td colspan="2">Total</td><td class="num">${rm(sum("e"))}</td><td class="num">${rm(sum("a"))}</td><td class="num">${rm(sum("p"))}</td><td></td></tr>`;
+}
+function renderTasks(){
+  const td=today();$("#tp").innerHTML=PH.map((p,i)=>`<option value="${i}">${p}</option>`).join("");
+  document.querySelectorAll("#flt button").forEach(b=>b.classList.toggle("on",b.dataset.f===filt));
+  $("#phases").innerHTML=PH.map((p,pi)=>{const all=S.tasks.filter(t=>t.ph===pi),dn=all.filter(t=>t.done).length;
+    const ls=all.filter(t=>filt==="all"||(filt==="done")===t.done).sort((a,b)=>(a.d||"9")<(b.d||"9")?-1:1);
+    return`<div class="ph"><header><span class="disp">${p}</span><span class="sm mut nw">${dn} of ${all.length}</span></header><div class="bar"><i style="width:${all.length?dn/all.length*100:0}%;background:var(--ol)"></i></div>
+    ${ls.map(t=>`<div class="tk${t.done?" done":""}${!t.done&&t.d&&t.d<td?" late":""}"><input type="checkbox" data-tog="${t.id}" ${t.done?"checked":""} aria-label="Done"><input type="text" id="k-${t.id}-t" data-k="${t.id}" data-f="t" value="${esc(t.t)}" aria-label="Task"><input type="date" id="k-${t.id}-d" data-k="${t.id}" data-f="d" value="${esc(t.d)}" aria-label="Due"><button class="x" data-del="tasks" data-id="${t.id}" aria-label="Delete task">×</button></div>`).join("")||`<p class="sm mut" style="margin:6px 0 0">Nothing here.</p>`}</div>`}).join("");
+}
+const ini=n=>n.replace(/\(.*?\)/g,"").split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)&&!/^(Mak|Pak|Kak|Abang|Adik|En\.|Puan|Cik|Tok|Uncle|Cikgu|Jiran|Ustaz|Long|Ngah|Uda|Su|Teh|Lang|Andak|sekeluarga|isteri|suami|family|dan)$/i.test(w)).map(w=>w[0]).join("").slice(0,2).toUpperCase()||n[0].toUpperCase();
+const pax=gs=>gs.reduce((s,g)=>s+(+g.x||1),0);
+const famL=k=>(FAM.find(f=>f[0]===k)||FAM[6])[1];
+const used=id=>pax(S.guests.filter(g=>g.t===id));
+const GST=[["buy","To buy"],["bought","Bought"],["ready","Decorated"]];
+const tray=(st,n)=>`<svg class="tray ${st}" viewBox="0 0 44 32" role="img" aria-label="${esc(n)}"><title>${esc(n)}</title><ellipse cx="22" cy="27" rx="20" ry="4.5" class="tb"/><path d="M7 26Q7 7 22 7Q37 7 37 26Z" class="td"/><circle cx="22" cy="5" r="2.6" class="tk"/></svg>`;
+function renderGifts(){
+  const card=g=>{const n=g.items.length,d=g.items.filter(i=>i.done).length;return`<article class="bk ${g.st}">
+    <div class="bkh">${tray(g.st,g.n)}<input class="bkn" type="text" id="x-${g.id}-n" data-x="${g.id}" data-f="n" value="${esc(g.n)}" aria-label="Basket name"><button class="x" data-del="gifts" data-id="${g.id}" aria-label="Delete basket">×</button></div>
+    <div class="bkm"><select id="x-${g.id}-st" data-x="${g.id}" data-f="st" aria-label="Status" class="gs ${g.st}">${GST.map(([k,l])=>`<option value="${k}"${g.st===k?" selected":""}>${l}</option>`).join("")}</select><input class="n" inputmode="numeric" id="x-${g.id}-c" data-x="${g.id}" data-f="c" value="${g.c?(+g.c).toLocaleString("en-MY"):""}" placeholder="Cost" aria-label="Cost"></div>
+    <div class="bkc"><span class="sm mut">Inside</span><span class="sm ${n&&d===n?"ok":"mut"}">${n?`${d} of ${n} ready`:"Empty"}</span></div>
+    <ul class="bki">${g.items.map(i=>`<li class="${i.done?"done":""}"><input type="checkbox" data-yt="${g.id}" data-yi="${i.id}" ${i.done?"checked":""} aria-label="Ready"><input type="text" id="y-${i.id}" data-y="${g.id}" data-yi="${i.id}" value="${esc(i.t)}" aria-label="Item"><button class="x" data-ydel="${g.id}" data-yi="${i.id}" aria-label="Remove item">×</button></li>`).join("")}</ul>
+    <form class="bka" data-ybasket="${g.id}"><input type="text" id="ya-${g.id}" placeholder="Add what's inside" required aria-label="Add item to ${esc(g.n)}"><button aria-label="Add item">Add</button></form></article>`};
+  const col=(sd,h,sub)=>{const ls=S.gifts.filter(g=>g.s===sd),rd=ls.filter(g=>g.st==="ready").length,cost=ls.reduce((a,g)=>a+(+g.c||0),0),it=ls.flatMap(g=>g.items);
+    return`<div class="gcol z${sd}"><header><div><h3>${h}</h3><span class="sm mut">${sub}</span></div><div class="gbig"><b>${ls.length}</b><span class="sm">baskets</span></div></header>
+    <div class="trays">${ls.map(g=>tray(g.st,g.n)).join("")||`<span class="sm mut">No baskets yet</span>`}</div>
+    <div class="sm mut" style="margin-bottom:10px">${rd} of ${ls.length} decorated · ${it.filter(i=>i.done).length} of ${it.length} items ready · ${rm(cost)} spent</div>
+    <div class="bks">${ls.map(card).join("")}</div>
+    <form class="add" data-gside="${sd}"><input type="text" id="xa-${sd}" placeholder="New basket, e.g. Kain songket" required><button>Add basket</button></form></div>`};
+  $("#gx").innerHTML=col("G","From the groom's side","Berian taken to the bride's family")+col("B","From the bride's side","Return gifts for the groom's family");
+  const all=S.gifts.length,rd=S.gifts.filter(g=>g.st==="ready").length;$("#gxsum").textContent=`${rd} of ${all} baskets decorated`;
+}
+function renderMix(){
+  if(document.activeElement!==$("#lim"))$("#lim").value=S.limit;
+  const inv=S.guests.filter(g=>g.r!=="no"),B=pax(inv.filter(g=>g.s==="B")),G=pax(inv.filter(g=>g.s==="G")),all=B+G;
+  const cell=(s,k)=>pax(inv.filter(g=>g.s===s&&g.fam===k));const mx=Math.max(1,...FAM.flatMap(([k])=>[cell("B",k),cell("G",k)]));
+  const col=(s,l,c)=>`<div><h3>${l}</h3>${FAM.map(([k,fl])=>{const v=cell(s,k);return`<div class="fr"><span>${fl}</span><div class="bar"><i style="width:${v/mx*100}%;background:${c}"></i></div><span class="num">${v}</span></div>`}).join("")}</div>`;
+  const yes=pax(S.guests.filter(g=>g.r==="yes")),may=pax(S.guests.filter(g=>g.r==="maybe")),no=pax(S.guests.filter(g=>g.r==="no")),L=Math.max(S.limit,all)||1;
+  $("#mix").innerHTML=`<div><div class="mixtop"><div><b>${B}</b>Bride's side</div><div style="text-align:right"><b>${G}</b>Groom's side</div></div>
+   <div class="split">${all?`<i style="flex:${B};background:var(--blush)"></i><i style="flex:${G};background:var(--ol)"></i>`:""}</div>
+   <div class="mixcols">${col("B","Bride's side by family","var(--blush)")}${col("G","Groom's side by family","var(--ol)")}</div></div>
+   <div class="meters"><div class="mt"><div class="row"><span>Invited against limit</span><b class="${all>S.limit?"late":""}">${all} / ${S.limit}</b></div><div class="bar"><i style="width:${all/L*100}%;background:var(--ol)"></i></div><div class="sm ${all>S.limit?"late":"mut"}">${all>S.limit?`${all-S.limit} pax over the limit`:`${S.limit-all} pax to spare`} · ${S.guests.length} entries</div></div>
+   <div class="mt"><div class="row"><span>RSVP</span><b>${yes} attending</b></div><div class="bar">${[[yes,"var(--ol)"],[may,"var(--sage)"],[no,"var(--blush)"]].map(([v,c])=>`<i style="width:${v/((yes+may+no)||1)*100}%;background:${c}"></i>`).join("")}</div><div class="sm mut">${yes} attending · ${may} not replied · ${no} can't make it (pax)</div></div></div>`;
+}
+function renderSeating(){
+  const coming=S.guests.filter(g=>g.r!=="no");
+  $("#seatsum").textContent=`${S.tables.length} tables · ${S.tables.reduce((s,t)=>s+(+t.cap||0),0)} seats · ${pax(coming)} pax coming`;
+  const tb=t=>{const gs=S.guests.filter(g=>g.t===t.id),dots=gs.flatMap(g=>Array.from({length:+g.x||1},(_,k)=>({g,k}))),cap=Math.max(+t.cap||0,dots.length);
+    const seats=Array.from({length:cap},(_,i)=>{const d=dots[i];return`<span class="st8 ${d?d.g.s:""}${d&&d.k?" more":""}" style="--a:${i*360/cap-90}deg" title="${d?esc(d.g.n):"Empty seat"}">${d&&!d.k?esc(ini(d.g.n)):""}</span>`}).join("");
+    return`<div class="tbl${t.id===sel?" sel":""}" tabindex="0" data-tbl="${t.id}"><div class="disc"><b>${esc(t.n)}</b><small class="${dots.length>t.cap?"late":""}">${dots.length}/${t.cap}</small></div>${seats}</div>`};
+  const zone=(sd,l)=>{const ts=S.tables.filter(t=>(t.sd||"")===sd);return ts.length||sd?`<div class="zone ${sd?"z"+sd:"zC"}"><h3>${l} <span class="mut sm">${ts.length} table${ts.length===1?"":"s"}</span></h3><div class="tg">${ts.map(tb).join("")||`<p class="sm mut">No tables on this side yet.</p>`}</div></div>`:""};
+  $("#floor").innerHTML=`<div class="stage">${STAGE}<p class="sm"><b>Pelamin</b> · ${esc(S.info.names||"Bride & groom")} sit here for the bersanding</p></div>${zone("","Centre, in front of the pelamin")}<div class="zones">${zone("B","Bride's side of the hall")}${zone("G","Groom's side of the hall")}</div>`;
+  const t=S.tables.find(x=>x.id===sel);
+  $("#tpanel").innerHTML=t?`<div style="display:grid;grid-template-columns:minmax(0,1fr) 5.5em;gap:8px"><label class="sm mut">Table name<input type="text" id="tn" data-t="${t.id}" data-f="n" value="${esc(t.n)}" style="width:100%"></label><label class="sm mut">Seats<input id="tc" type="number" min="1" max="20" data-t="${t.id}" data-f="cap" value="${t.cap}" style="width:100%"></label></div>
+    <h3 style="margin-top:14px">Seated here <span class="mut">${used(t.id)}/${t.cap}</span></h3>
+    <div class="chips">${S.guests.filter(g=>g.t===t.id).map(g=>`<span class="chip" draggable="true" data-g="${g.id}"><i class="${g.s}"></i>${esc(g.n)}${g.x>1?`<span class="pax">${g.x}</span>`:""}<button class="ghost" data-unseat="${g.id}" aria-label="Remove ${esc(g.n)}">Remove</button></span>`).join("")||`<span class="sm mut">Empty. Seat guests from the list below.</span>`}</div>
+    <div class="add" style="justify-content:space-between;align-items:end"><label class="sm mut" style="display:grid">Place in hall<select id="tsd" data-t="${t.id}" data-f="sd"><option value=""${!t.sd?" selected":""}>Centre</option><option value="B"${t.sd==="B"?" selected":""}>Bride's side</option><option value="G"${t.sd==="G"?" selected":""}>Groom's side</option></select></label><button class="ghost" data-del="tables" data-id="${t.id}">Delete table</button></div>`
+    :`<p class="mut sm">Tap a table to edit it.</p>`;
+  renderUnseat();
+}
+function unseatList(){const q=$("#uq").value.toLowerCase(),s=$("#us").value,f=$("#uf").value;return S.guests.filter(g=>g.r!=="no"&&!g.t&&(!q||g.n.toLowerCase().includes(q))&&(!s||g.s===s)&&(!f||g.fam===f))}
+function renderUnseat(){
+  const all=S.guests.filter(g=>g.r!=="no"&&!g.t),ls=unseatList(),t=S.tables.find(x=>x.id===sel),free=t?t.cap-used(t.id):0;
+  $("#ucount").textContent=`${ls.length} of ${all.length} entries · ${pax(all)} pax`;
+  $("#unseat").innerHTML=ls.slice(0,60).map(g=>`<span class="chip" draggable="true" data-g="${g.id}"><i class="${g.s}"></i>${esc(g.n)}${g.x>1?`<span class="pax">${g.x}</span>`:""}${t?`<button data-seat="${g.id}" ${(+g.x||1)>free?"disabled":""} aria-label="Seat ${esc(g.n)} at ${esc(t.n)}">Seat</button>`:""}</span>`).join("")+(ls.length>60?`<span class="sm mut">+${ls.length-60} more. Search or filter to narrow.</span>`:"")||`<span class="sm mut">${all.length?"No one matches.":"Everyone coming has a seat."}</span>`;
+  $("#fill").disabled=!t||free<=0||!ls.length;$("#fill").textContent=t?`Fill ${t.n} (${Math.max(free,0)} seats free)`:"Fill this table";
+}
+function guestList(){return S.guests.filter(g=>(!F.q||g.n.toLowerCase().includes(F.q))&&(!F.s||g.s===F.s)&&(!F.f||g.fam===F.f)&&(!F.r||g.r===F.r)&&(!F.t||(F.t==="none"?!g.t:g.t===F.t)))}
+function renderGuests(){
+  const ft=$("#ft"),fv=ft.value;ft.innerHTML=`<option value="">Any table</option><option value="none">Not seated</option>`+S.tables.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join("");ft.value=S.tables.some(t=>t.id===fv)||fv==="none"?fv:"";F.t=ft.value;
+  const tops=S.tables.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join(""),rs={yes:"Attending",maybe:"Not replied",no:"Can't make it"};
+  const ls=guestList(),rows=ls.slice(0,shown);
+  $("#gtab").innerHTML=rows.map(g=>`<tr><td><input type="text" id="g-${g.id}-n" data-g2="${g.id}" data-f="n" value="${esc(g.n)}" aria-label="Name"></td>
+   <td><input class="n" type="number" min="1" max="99" id="g-${g.id}-x" data-g2="${g.id}" data-f="x" value="${+g.x||1}" aria-label="Pax" style="width:4.2em"></td>
+   <td><select id="g-${g.id}-s" data-g2="${g.id}" data-f="s" aria-label="Side"><option value="B"${g.s==="B"?" selected":""}>Bride</option><option value="G"${g.s==="G"?" selected":""}>Groom</option></select></td>
+   <td><select id="g-${g.id}-fam" data-g2="${g.id}" data-f="fam" aria-label="Family">${FAM.map(([k,l])=>`<option value="${k}"${g.fam===k?" selected":""}>${l}</option>`).join("")}</select></td>
+   <td><select id="g-${g.id}-r" data-g2="${g.id}" data-f="r" aria-label="RSVP" class="${g.r==="no"?"late":""}">${Object.entries(rs).map(([k,v])=>`<option value="${k}"${g.r===k?" selected":""}>${v}</option>`).join("")}</select></td>
+   <td><select id="g-${g.id}-t" data-g2="${g.id}" data-f="t" aria-label="Table"><option value="">Not seated</option>${g.t?tops.replace(`value="${g.t}"`,`value="${g.t}" selected`):tops}</select></td><td><button class="x" data-del="guests" data-id="${g.id}" aria-label="Delete guest">×</button></td></tr>`).join("")||`<tr><td colspan="7" class="mut sm">${S.guests.length?"No guests match.":"No guests yet. Add them above, or paste a list with Add many at once."}</td></tr>`;
+  $("#gshow").textContent=`Showing ${rows.length} of ${ls.length} entries (${pax(ls)} pax)`;
+  $("#more").hidden=ls.length<=shown;$("#clearg").hidden=!S.guests.length;
+}
+function renderVendors(){
+  const cat=k=>(CATS.find(c=>c[0]===k)||CATS[7]);
+  $("#vc").innerHTML=CATS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+  const n=S.vendors.length,cnt=VST.map(([k,l,c])=>({k,l,c,v:S.vendors.filter(v=>v.st===k).length}));
+  $("#vcount").textContent=`${cnt[2].v+cnt[3].v} of ${n} booked`;
+  $("#vsum").innerHTML=n?cnt.filter(x=>x.v).map(x=>`<i style="flex:${x.v};background:${x.c}" title="${x.l}: ${x.v}">${x.v} ${x.l.toLowerCase()}</i>`).join(""):`<i style="flex:1;background:var(--panel);color:var(--mut)">No vendors yet</i>`;
+  const order=k=>VST.findIndex(x=>x[0]===k);
+  $("#vlist").innerHTML=S.vendors.slice().sort((a,b)=>CATS.indexOf(cat(a.c))-CATS.indexOf(cat(b.c))||order(a.st)-order(b.st)).map(v=>{const st=VST.find(x=>x[0]===v.st)||VST[0];return`<article class="vd" style="--k:${cat(v.c)[2]}">
+   <div class="top"><input class="nm" type="text" id="v-${v.id}-n" data-v="${v.id}" data-f="n" value="${esc(v.n)}" aria-label="Vendor name"><button class="x" data-del="vendors" data-id="${v.id}" aria-label="Delete vendor">×</button></div>
+   <div class="two"><select id="v-${v.id}-c" data-v="${v.id}" data-f="c" aria-label="Category">${CATS.map(([k,l])=>`<option value="${k}"${k===v.c?" selected":""}>${l}</option>`).join("")}</select>
+   <select id="v-${v.id}-st" data-v="${v.id}" data-f="st" aria-label="Status" class="pill" style="--k:${st[2]}">${VST.map(([k,l])=>`<option value="${k}"${k===v.st?" selected":""}>${l}</option>`).join("")}</select></div>
+   <div class="two"><input type="text" id="v-${v.id}-who" data-v="${v.id}" data-f="who" value="${esc(v.who)}" placeholder="Contact person" aria-label="Contact person"><input type="text" id="v-${v.id}-ph" data-v="${v.id}" data-f="ph" value="${esc(v.ph)}" placeholder="Phone or email" aria-label="Phone or email"></div>
+   <input type="text" id="v-${v.id}-note" data-v="${v.id}" data-f="note" value="${esc(v.note)}" placeholder="Notes" aria-label="Notes" class="sm"></article>`}).join("")||`<p class="mut">No vendors yet. Add your first below.</p>`;
+}
+function renderNotes(){
+  $("#ng").innerHTML=TAGS.map(([t])=>`<option>${t}</option>`).join("");
+  $("#notes").innerHTML=S.notes.slice().reverse().map(n=>{const c=(TAGS.find(x=>x[0]===n.tag)||TAGS[4])[1];return`<article class="note" style="--t:${c}"><header><span><b style="color:var(--ink);font-weight:600">${esc(n.tag)}</b> · ${esc(fmtD(n.d))}</span><button class="x" data-del="notes" data-id="${n.id}" aria-label="Delete note">×</button></header><p>${esc(n.t)}</p></article>`}).join("")||`<p class="mut">No remarks yet.</p>`;
+}
+function renderSave(){$("#undo").disabled=!hist.length}
+function render(){const f=document.activeElement?.id;renderHead();renderOverview();renderBudget();renderTasks();renderVendors();renderGifts();renderMix();renderSeating();renderGuests();renderNotes();renderSave();if(f&&document.getElementById(f)&&document.activeElement!==document.getElementById(f))document.getElementById(f).focus()}
+
+const find=(k,id)=>S[k].find(o=>o.id===id);
+document.addEventListener("change",e=>{const el=e.target,d=el.dataset,v=el.value;
+  if(["names","date","venue"].includes(el.id))return commit(()=>S.info[el.id]=v);
+  if(el.id==="bud")return commit(()=>S.budget=num(v));
+  if(d.b)return commit(()=>{const i=find("items",d.b);i[d.f]=["e","a","p"].includes(d.f)?num(v):v});
+  if(d.v)return commit(()=>find("vendors",d.v)[d.f]=v);
+  if(d.yt)return commit(()=>{find("gifts",d.yt).items.find(i=>i.id===d.yi).done=el.checked});
+  if(d.y)return commit(()=>{find("gifts",d.y).items.find(i=>i.id===d.yi).t=v});
+  if(d.x)return commit(()=>{const g=find("gifts",d.x);g[d.f]=d.f==="c"?num(v):v});
+  if(el.id==="cur")return commit(()=>S.cur=v);
+  if(d.tog)return commit(()=>{const t=find("tasks",d.tog);t.done=el.checked});
+  if(d.k)return commit(()=>find("tasks",d.k)[d.f]=v);
+  if(el.id==="th")return commit(()=>find("tables",d.t).head=el.checked);
+  if(d.t)return commit(()=>{const t=find("tables",d.t);t[d.f]=d.f==="cap"?Math.max(1,Math.min(20,Math.round(num(v))||1)):v});
+  if(d.g2)return commit(()=>{const g=find("guests",d.g2);g[d.f]=d.f==="t"?(v||null):d.f==="x"?Math.max(1,Math.min(99,Math.round(num(v))||1)):v;if(d.f==="r"&&v==="no")g.t=null});
+  if(el.id==="lim")return commit(()=>S.limit=Math.max(1,Math.round(num(v))||600));
+  if(["fs","ff","fr","ft"].includes(el.id)){F[el.id[1]]=v;shown=100;return renderGuests()}
+  if(el.id==="us"||el.id==="uf")return renderUnseat();
+});
+document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tbl]");if(!b)return;const d=b.dataset;
+  if(d.del)return commit(()=>{S[d.del]=S[d.del].filter(o=>o.id!==d.id);if(d.del==="tables"){S.guests.forEach(g=>{if(g.t===d.id)g.t=null});sel=S.tables[0]?.id}});
+  if(d.ydel)return commit(()=>{const g=find("gifts",d.ydel);g.items=g.items.filter(i=>i.id!==d.yi)});
+  if(d.seat)return commit(()=>find("guests",d.seat).t=sel);
+  if(d.unseat)return commit(()=>find("guests",d.unseat).t=null);
+  if(d.f&&b.closest("#flt")){filt=d.f;return renderTasks()}
+  if(d.tbl){sel=d.tbl;renderSeating();if(innerWidth<900)$("#tpanel").scrollIntoView({behavior:"smooth",block:"nearest"})}
+});
+document.addEventListener("keydown",e=>{const t=e.target.closest?.("[data-tbl]");if(t&&(e.key==="Enter"||e.key===" ")&&e.target===t){e.preventDefault();t.click()}});
+// drag a guest chip onto a table
+document.addEventListener("dragstart",e=>{const c=e.target.closest?.("[data-g]");if(c)e.dataTransfer.setData("text/plain",c.dataset.g)});
+document.addEventListener("dragover",e=>{const t=e.target.closest?.("[data-tbl]");if(t){e.preventDefault();t.classList.add("over")}});
+document.addEventListener("dragleave",e=>{const t=e.target.closest?.("[data-tbl]");if(t&&!t.contains(e.relatedTarget))t.classList.remove("over")});
+document.addEventListener("drop",e=>{const t=e.target.closest?.("[data-tbl]");if(!t)return;e.preventDefault();const id=e.dataTransfer.getData("text/plain");if(find("guests",id)){sel=t.dataset.tbl;commit(()=>find("guests",id).t=t.dataset.tbl)}});
+$("#gq").addEventListener("input",e=>{F.q=e.target.value.toLowerCase();shown=100;renderGuests()});
+$("#uq").addEventListener("input",renderUnseat);
+document.addEventListener("submit",e=>{const y=e.target.closest("[data-ybasket]");if(y){e.preventDefault();const id=y.dataset.ybasket,t=$("#ya-"+id).value.trim();if(!t)return;commit(()=>find("gifts",id).items.push({id:nid("y"),t,done:false}));setTimeout(()=>$("#ya-"+id)?.focus());return}const f=e.target.closest("[data-gside]");if(!f)return;e.preventDefault();const sd=f.dataset.gside,n=$("#xa-"+sd).value.trim();if(!n)return;commit(()=>S.gifts.push({id:nid("x"),s:sd,n,c:0,st:"buy",items:[]}));setTimeout(()=>$("#xa-"+sd)?.focus())});
+$("#more").addEventListener("click",()=>{shown+=100;renderGuests()});
+$("#clearg").addEventListener("click",e=>{const b=e.currentTarget;if(!armed){armed=setTimeout(()=>{armed=0;b.textContent="Remove all guests"},4000);b.textContent=`Tap again to remove all ${S.guests.length}`;return}clearTimeout(armed);armed=0;b.textContent="Remove all guests";commit(()=>S.guests=[])});
+$("#fill").addEventListener("click",()=>{const t=S.tables.find(x=>x.id===sel);if(!t)return;commit(()=>{let free=t.cap-used(t.id);for(const g of unseatList()){if(free<=0)break;if(g.x<=free){g.t=t.id;free-=g.x}}})});
+$("#bulkgo").addEventListener("click",()=>{const ls=$("#bt").value.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[,\s]+(\d{1,2})\s*(pax|orang)?$/i);return{id:nid("g"),n:m?m[1].replace(/[,\s]+$/,""):l,x:m?Math.max(1,+m[2]):1,s:$("#bs").value,fam:$("#bf").value,r:$("#br").value,t:null}}).filter(g=>g.n);if(!ls.length)return;commit(()=>S.guests.push(...ls));$("#bt").value="";$("#bmsg").textContent=`Added ${ls.length} entries (${pax(ls)} pax)`});
+$("#badd").addEventListener("submit",e=>{e.preventDefault();const n=$("#bn").value.trim();if(!n)return;commit(()=>S.items.push({id:nid("b"),n,c:$("#bc").value,e:num($("#be").value),a:0,p:0}));$("#bn").value=$("#be").value=""});
+$("#tadd").addEventListener("submit",e=>{e.preventDefault();const t=$("#tt").value.trim();if(!t)return;commit(()=>S.tasks.push({id:nid("k"),ph:+$("#tp").value,t,d:$("#td").value,done:false}));$("#tt").value=""});
+$("#gadd").addEventListener("submit",e=>{e.preventDefault();const n=$("#gn").value.trim();if(!n)return;commit(()=>S.guests.push({id:nid("g"),n,x:Math.max(1,Math.round(num($("#gx").value))||1),s:$("#gs").value,fam:$("#gf").value,r:$("#gr").value,t:null}));$("#gx").value=1;$("#gn").value=""});
+$("#vadd").addEventListener("submit",e=>{e.preventDefault();const n=$("#vn").value.trim();if(!n)return;commit(()=>S.vendors.push({id:nid("v"),n,c:$("#vc").value,who:"",ph:$("#vp").value.trim(),st:"enquiring",note:""}));$("#vn").value=$("#vp").value=""});
+$("#nadd").addEventListener("submit",e=>{e.preventDefault();const t=$("#nt").value.trim();if(!t)return;commit(()=>S.notes.push({id:nid("n"),tag:$("#ng").value,t,d:today()}));$("#nt").value=""});
+$("#addtbl").addEventListener("click",()=>{const n=Math.max(1,Math.min(80,Math.round(num($("#tcount").value))||1)),cap=Math.max(1,Math.min(20,Math.round(num($("#tcap").value))||10));commit(()=>{for(let i=0;i<n;i++){const t={id:nid("t"),n:"Table "+(S.tables.length+1),cap,sd:$("#tside").value};S.tables.push(t);if(!i)sel=t.id}})});
+$("#undo").addEventListener("click",()=>{if(!hist.length)return;S=JSON.parse(hist.pop());if(!S.tables.some(t=>t.id===sel))sel=S.tables[0]?.id;persist();render()});
+
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const STARTER_ITEMS=[["Dewan hire","venue"],["Akad nikah at masjid","venue"],["Catering","food"],["Pelamin & deco","deco"],["Flowers","deco"],["Outfits","attire"],["Mak andam","attire"],["Photographer","photo"],["Videographer","photo"],["Berian baskets","gifts"],["Doorgifts","gifts"],["Kompang / entertainment","ent"],["Digital invitation (YourJemputan)","misc"]];
+const STARTER_TASKS=[[0,"Set the date and total budget",-360],[0,"Book the dewan",-330],[0,"Book akad nikah slot at masjid",-300],[0,"Attend kursus pra-perkahwinan",-270],[1,"Book caterer after a food tasting",-240],[1,"Book photographer and videographer",-220],[1,"Choose pelamin vendor",-200],[1,"Submit permohonan nikah",-180],[2,"Order outfits",-150],[2,"Make-up trial with mak andam",-120],[2,"Order doorgifts",-110],[2,"Send the digital invitation",-90],[3,"Prepare berian baskets",-40],[3,"Confirm RSVP numbers with caterer",-30],[3,"Finalise seating plan",-21],[4,"Settle final vendor payments",-14],[4,"Collect outfits",-7],[5,"Akad nikah rehearsal",-2],[5,"Pack the day-of kit",-1]];
+/** A fresh planner for an invitation: names, date and venue come from the invitation. */
+function starter(p){
+  const c=(p&&p.content)||{},cp=c.couple||{},dt=(c.details&&c.details.date)||"",ev=((c.events&&c.events.items)||[]).find(e=>e&&e.venue);
+  const due=off=>{if(!/^\d{4}-\d\d-\d\d$/.test(dt))return"";const[y,m,d]=dt.split("-").map(Number);return ymd(new Date(y,m-1,d+off))};
+  const tables=[["VIP: parents",10,""],["Bride's family 1",10,"B"],["Bride's family 2",10,"B"],["Groom's family 1",10,"G"],["Groom's family 2",10,"G"]].map(([n,cap,sd])=>({id:nid("t"),n,cap,sd}));
+  return{v:2,info:{names:[cp.brideNick,cp.groomNick].filter(Boolean).join(" & ")||"Our wedding",date:dt,venue:ev?ev.venue:""},cur:"B$",budget:0,limit:600,
+    items:STARTER_ITEMS.map(([n,cat])=>({id:nid("b"),n,c:cat,e:0,a:0,p:0})),
+    tasks:STARTER_TASKS.map(([ph,t,off])=>({id:nid("k"),ph,t,d:due(off),done:false})),
+    vendors:[],tables,guests:[],notes:[],
+    gifts:SAMPLE.gifts.map(([sd,n,,,it])=>({id:nid("x"),s:sd,n,c:0,st:"buy",items:(it||[]).map(([t])=>({id:nid("y"),t,done:false}))}))};
+}
+function gate(kind,p){
+  const G={signin:["Sign in to open your planner","Your wedding planner is saved to your YourJemputan account."],
+    none:["Open the planner from your invitation","Choose an invitation on the Gold package, then open its planner from the studio."],
+    missing:["We couldn't find this invitation","It may have been deleted, or it belongs to another account."],
+    locked:["The wedding planner comes with Gold","Plan your budget, checklist, vendors, berian baskets, guests and seating in one place. Upgrade this invitation to the Gold package to use it. You only pay when you publish."],
+    error:["The planner couldn't load","Check your connection and try again."]}[kind];
+  $("#gate-t").textContent=G[0];$("#gate-p").textContent=G[1];
+  const b=[];
+  if(kind==="signin")b.push(`<button type="button" id="gate-signin">Sign in with Google</button>`);
+  if(kind==="locked")b.push(`<a class="btn" href="studio.html?id=${encodeURIComponent(p.id)}">Upgrade in the studio</a>`);
+  if(kind==="error")b.push(`<button type="button" onclick="location.reload()">Try again</button>`);
+  if(kind==="none"||kind==="missing")b.push(`<a class="btn" href="studio.html">Open the studio</a>`);
+  b.push(`<a class="btn ghost" href="planner.html?demo=1">See a sample planner</a>`);
+  $("#gate-b").innerHTML=b.join("");
+  $("#gate").hidden=false;$("#boot").remove();
+  const si=$("#gate-signin");if(si)si.addEventListener("click",async()=>{try{await SK.Auth.signIn();location.reload()}catch(e){$("#gate-p").textContent=SK.Auth.message(e)}});
+}
+function start(){
+  sel=S.tables[0]?.id;
+  if(demo){$("#demo").hidden=false;$("#samplenote").hidden=false;$("#to-studio").href="index.html#packages";$("#to-studio").textContent="See packages"}
+  else{$("#to-studio").href="studio.html?id="+encodeURIComponent(pid);setStatus("All changes saved")}
+  document.title=(S.info.names?S.info.names+" · ":"")+"Wedding planner · YourJemputan";
+  $("#app").hidden=false;render();$("#boot").remove();
+}
+async function boot(){
+  let q=new URLSearchParams();try{q=new URLSearchParams(location.search)}catch(e){}
+  demo=q.get("demo")==="1";
+  if(demo){S=expand(SAMPLE);bump();norm();return start()}
+  const{Auth,Repo,Plans}=SK;
+  if(Auth&&Auth.enabled){await Auth.ready();if(!Auth.user)return gate("signin")}
+  pid=q.get("id")||Repo.getLastId();
+  if(!pid)return gate("none");
+  const p=await Repo.get(pid);
+  if(!p)return gate("missing");
+  if(!Plans.get(p.plan)||!Plans.has(p.plan,"planner"))return gate("locked",p);
+  let st=null;
+  try{st=await Repo.getPlanner(pid)}catch(e){console.error(e);return gate("error")}
+  S=st&&st.v===2?st:starter(p);bump();norm();
+  start();
+  if(!st)saveNow();
+}
+boot().catch(e=>{console.error(e);gate("error")});
+})();
