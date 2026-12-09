@@ -650,12 +650,12 @@
     return m + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
   };
   function musicModeHTML(p) {
-    const mode = !p.music.enabled ? 'none' : ['upload', 'youtube', 'soundcloud'].includes(p.music.source) ? p.music.source : 'library';
+    const mode = !p.music.enabled ? 'none' : ['upload', 'youtube', 'soundcloud', 'audiocom'].includes(p.music.source) ? p.music.source : 'library';
     const opt = (v, ic, label) =>
       `<button type="button" data-action="music-mode" data-arg="${v}" aria-pressed="${mode === v}"><i data-lucide="${ic}" aria-hidden="true"></i>${label}</button>`;
     return (
       `<div class="fld"><span class="fld__label" id="mm-l">Music</span><div class="music-modes" role="group" aria-labelledby="mm-l">` +
-      opt('youtube', 'youtube', 'YouTube') + opt('soundcloud', 'cloud', 'SoundCloud') + opt('upload', 'upload', 'Upload') + opt('library', 'library', 'Library') + opt('none', 'volume-x', 'No music') +
+      opt('youtube', 'youtube', 'YouTube') + opt('soundcloud', 'cloud', 'SoundCloud') + opt('audiocom', 'audio-lines', 'audio.com') + opt('upload', 'upload', 'Upload') + opt('library', 'library', 'Library') + opt('none', 'volume-x', 'No music') +
       `</div><p class="fld__hint">Music starts only after a guest opens the invitation, as browsers require.</p></div>`
     );
   }
@@ -1189,7 +1189,7 @@
           { title: 'Background music', feature: 'song', fields: [{ type: 'custom', html: musicModeHTML }] },
           {
             title: 'Music library',
-            showIf: (pp) => allowed('song') && pp.music.enabled && !['upload', 'youtube', 'soundcloud'].includes(pp.music.source),
+            showIf: (pp) => allowed('song') && pp.music.enabled && !['upload', 'youtube', 'soundcloud', 'audiocom'].includes(pp.music.source),
             fields: [
               { type: 'custom', html: musicLibraryHTML },
               {
@@ -1236,10 +1236,22 @@
               },
             ],
           },
+          {
+            title: 'audio.com song',
+            desc: 'Shows a small music player below your cover.',
+            showIf: (pp) => allowed('song') && pp.music.enabled && pp.music.source === 'audiocom',
+            fields: [
+              { type: 'textarea', path: 'music.audiocomEmbed', label: 'Embed code', validate: 'audiocom', rows: 5, max: 2000, placeholder: '<iframe src="https://audio.com/embed/…' },
+              {
+                type: 'note', icon: 'info',
+                html: 'On audio.com, open the song, tap <strong>Share</strong> then <strong>Embed</strong>, and paste the whole code here. Guests press play themselves: audio.com songs can’t start automatically, loop or fade. Use the full-screen preview to try it.',
+              },
+            ],
+          },
           { title: 'Your audio', showIf: (pp) => allowed('song') && pp.music.enabled && pp.music.source === 'upload', fields: [{ type: 'audio' }] },
           {
             title: 'Playback',
-            showIf: (pp) => allowed('song') && pp.music.enabled,
+            showIf: (pp) => allowed('song') && pp.music.enabled && pp.music.source !== 'audiocom',
             fields: [
               { type: 'custom', html: playerHTML },
               { type: 'range', path: 'music.volume', label: 'Volume', min: 0.1, max: 1, step: 0.05, fmt: 'pct' },

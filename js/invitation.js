@@ -350,12 +350,25 @@
     const [a, b] = couplePair(x.c);
     return `<div class="inv-mono ${cls || ''}" aria-hidden="true">${SK.Art.monogram(x.tpl.monogram, a.nick, b.nick)}</div>`;
   }
+  /** audio.com has no remote control, so its own player is shown for guests to press play. */
+  function audiocomHTML(x) {
+    const m = x.p.music;
+    const id = m && m.enabled && m.source === 'audiocom' ? SK.util.audiocomId(m.audiocomEmbed) : '';
+    if (!id) return '';
+    // The studio redraws on every edit, so it shows a stand-in instead of reloading the player
+    const body =
+      x.mode === 'editor'
+        ? `<div class="inv-player__stub">${icon('audio-lines')}<span>audio.com player</span></div>`
+        : `<iframe src="https://audio.com/embed/v2/audio/${id}?theme=light&amp;layout=fixed&amp;cover=true&amp;footer=true&amp;author=true&amp;watermark=true" title="${esc(x.t.music)}" loading="lazy" allow="autoplay; encrypted-media"></iframe>`;
+    return `<div class="inv-player">${body}</div>`;
+  }
   function musicPlayable(p) {
     const m = p.music;
     if (!m || !m.enabled) return false;
     if (m.source === 'upload') return !!asset(m.assetId);
     if (m.source === 'youtube') return !!ytConfig(m);
     if (m.source === 'soundcloud') return !!scConfig(m);
+    if (m.source === 'audiocom') return false; // guests use its own player
     const tr = SK.MusicLibrary && SK.MusicLibrary.find(m.trackId);
     return !!(tr && tr.src);
   }
@@ -864,6 +877,7 @@
       (locked && !opts.noGate && th.opening && th.opening !== 'none' ? gateHTML(x) : '') +
       (th.effect && th.effect !== 'none' && !opts.noFx ? `<canvas class="inv-fx" aria-hidden="true"></canvas>` : '') +
       sectionHTML(x, 'cover', false) +
+      audiocomHTML(x) +
       visible.map((id, i) => sectionHTML(x, id, i % 2 === 1)).join('') +
       `<footer class="inv-credit">${esc(t.madeWith)}</footer>` +
       navHTML(x) +
@@ -954,7 +968,7 @@
     const m = st.project.music;
     if (m && m.enabled && Music.state !== 'playing') Music.play(st.project);
     if (!scroll) return;
-    const next = st.root.querySelector('.inv-sec:not(.inv-cover)');
+    const next = st.root.querySelector('.inv-player, .inv-sec:not(.inv-cover)');
     requestAnimationFrame(() => scrollToEl(st, next));
   }
   /**
@@ -1052,7 +1066,7 @@
     setTimeout(() => {
       const scroller = st.scroller || document.scrollingElement;
       if (scroller && scroller.scrollTop > 40) return;
-      scrollToEl(st, st.root.querySelector('.inv-sec:not(.inv-cover)'));
+      scrollToEl(st, st.root.querySelector('.inv-player, .inv-sec:not(.inv-cover)'));
     }, quick ? 50 : wait + 1600);
   }
 
@@ -1428,6 +1442,7 @@
   function sourceUrl(m) {
     if (!m) return null;
     if (m.source === 'upload') return asset(m.assetId);
+    if (m.source === 'audiocom') return null;
     const tr = SK.MusicLibrary && SK.MusicLibrary.find(m.trackId);
     return tr && tr.src ? tr.src : null;
   }

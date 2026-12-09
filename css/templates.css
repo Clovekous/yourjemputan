@@ -4981,3 +4981,27 @@
     animation: none !important;
   }
 }
+
+/* ---------- audio.com player (below the cover) ---------- */
+.inv-player {
+  padding: 32px 24px;
+  background: var(--c-bg);
+}
+.inv-player iframe,
+.inv-player__stub {
+  display: block;
+  width: 100%;
+  max-width: 500px;
+  height: 235px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 10px;
+}
+.inv-player__stub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px dashed var(--c-line);
+  color: var(--c-muted);
+}

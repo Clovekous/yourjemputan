@@ -319,6 +319,7 @@
     hex: (v) => (util.isHex(v) ? '' : 'Use a 6-digit hex colour, e.g. #B08D57'),
     youtube: (v) => (!String(v || '').trim() || util.youtubeId(v) ? '' : 'Paste a YouTube link, e.g. https://youtu.be/…'),
     soundcloud: (v) => (!String(v || '').trim() || util.soundcloudUrl(v) ? '' : 'Paste a link to one SoundCloud track, e.g. https://soundcloud.com/artist/song'),
+    audiocom: (v) => (!String(v || '').trim() || util.audiocomId(v) ? '' : 'Paste the embed code from audio.com (Share → Embed). The page link alone won’t work.'),
     clock: (v) => (!String(v || '').trim() || util.parseClock(v) != null ? '' : 'Use minutes:seconds, e.g. 1:05'),
   };
 
@@ -346,6 +347,11 @@
     if (/^(discover|search|you|charts|stream|feed|pages|tags)$/i.test(parts[0])) return '';
     if (parts[2] && !/^s-/.test(parts[2])) return ''; // only a private link's secret may follow
     return 'https://soundcloud.com/' + parts.join('/');
+  };
+  /** The track number in an audio.com embed code or embed link, or ''. */
+  util.audiocomId = (v) => {
+    const m = /https:\/\/audio\.com\/embed\/(?:v2\/)?audio\/(\d{6,24})(?!\d)/i.exec(String(v || ''));
+    return m ? m[1] : '';
   };
   /** "1:05", "01:02:03" or "65" → seconds; '' → 0; invalid → null. */
   util.parseClock = (v) => {

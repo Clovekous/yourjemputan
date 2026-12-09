@@ -2251,14 +2251,13 @@ kbd {
   }
 }
 
-/* Music sources: tiles, three over two */
+/* Music sources: tiles, three to a row */
 .music-modes {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .music-modes button {
-  grid-column: span 2;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -2272,9 +2271,6 @@ kbd {
   font: 600 12px/1.2 var(--f-ui);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
-}
-.music-modes button:nth-child(n + 4) {
-  grid-column: span 3;
 }
 .music-modes .lucide {
   width: 20px;

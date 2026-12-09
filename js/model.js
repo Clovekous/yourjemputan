@@ -292,7 +292,7 @@
       publishedAt: null,
       published: null,
       theme: clone(tpl.theme),
-      music: { enabled: false, source: 'library', trackId: null, assetId: null, youtubeUrl: '', soundcloudUrl: '', ytStart: '', ytEnd: '', volume: 0.6, loop: true, fade: true, fadeIn: 2, fadeOut: 3 },
+      music: { enabled: false, source: 'library', trackId: null, assetId: null, youtubeUrl: '', soundcloudUrl: '', audiocomEmbed: '', ytStart: '', ytEnd: '', volume: 0.6, loop: true, fade: true, fadeIn: 2, fadeOut: 3 },
       order: SECTION_ORDER.slice(),
       sections: {},
       content,
