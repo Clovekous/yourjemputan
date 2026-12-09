@@ -9,13 +9,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="css/planner.css?v=202612091600" />
+    <link rel="stylesheet" href="css/planner.css?v=202612091800" />
   </head>
   <body>
     <div class="pboot" id="boot" role="status">Opening your planner…</div>
     <section class="gate" id="gate" hidden><div class="gate__card"><h1 id="gate-t"></h1><p id="gate-p"></p><div class="add" id="gate-b"></div></div></section>
     <div id="app" hidden>
-      <div class="pbar"><a class="pbar__brand" href="index.html">YourJemputan</a><span class="pbar__tag">Wedding planner · Gold</span><span class="sp"></span><a class="pbar__btn" id="to-studio" href="studio.html">Back to invitation</a></div>
+      <div class="pbar"><a class="pbar__brand" href="index.html">YourJemputan</a><span class="pbar__tag" id="ptag">Wedding planner · Gold</span><span class="sp"></span><button type="button" class="pbar__share" id="share-btn" hidden>Share</button><a class="pbar__btn" id="to-studio" href="studio.html">Back to invitation</a></div>
       <div class="demo" id="demo" hidden>This is a sample planner. Every invitation on the Gold package comes with its own. <a href="index.html#packages">See packages</a></div>
 
 <header class="hd band"><div class="wrap">
@@ -40,7 +40,7 @@
 <nav class="nav"><div class="wrap">
   <a href="#budget">Budget</a><a href="#checklist">Checklist</a><a href="#vendors">Vendors</a><a href="#gifts">Gift exchange</a><a href="#guests">Guests</a><a href="#seating">Seating</a><a href="#remarks">Remarks</a>
   <span class="sp"></span><span class="st" id="st"></span>
-  <button class="ghost" id="undo" disabled>Undo</button>
+  <button class="ghost" id="undo" disabled>Undo</button><button id="share-btn2" hidden>Share</button>
 </div></nav>
 
 <section class="band sec" id="budget"><div class="wrap">
@@ -111,18 +111,28 @@
 <p class="foot" id="samplenote" hidden>Names, prices and dates here are sample entries.</p>
 <p class="foot">Your planner is private to your account. Guests never see it.</p>
     </div>
+    <dialog class="share" id="share" aria-labelledby="sh-t">
+      <div class="share__in">
+        <header><h2 id="sh-t">Share this planner</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+        <p class="sm mut">Send a link to your partner, family or planner. They sign in with Google to open it, and changes show up for everyone straight away.</p>
+        <div id="sh-links"></div>
+        <h3>People with access</h3>
+        <ul class="shp" id="sh-people"></ul>
+        <p class="sm" id="sh-msg" role="status"></p>
+      </div>
+    </dialog>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-    <script src="js/app.js?v=202612091600"></script>
-    <script src="js/templates.js?v=202612091600"></script>
-    <script src="js/model.js?v=202612091600"></script>
-    <script src="js/plans.js?v=202612091600"></script>
-    <script src="js/firebase-config.js?v=202612091600"></script>
-    <script src="js/auth.js?v=202612091600"></script>
-    <script src="js/storage.js?v=202612091600"></script>
-    <script src="js/repo.js?v=202612091600"></script>
-    <script src="js/planner.js?v=202612091600"></script>
+    <script src="js/app.js?v=202612091800"></script>
+    <script src="js/templates.js?v=202612091800"></script>
+    <script src="js/model.js?v=202612091800"></script>
+    <script src="js/plans.js?v=202612091800"></script>
+    <script src="js/firebase-config.js?v=202612091800"></script>
+    <script src="js/auth.js?v=202612091800"></script>
+    <script src="js/storage.js?v=202612091800"></script>
+    <script src="js/repo.js?v=202612091800"></script>
+    <script src="js/planner.js?v=202612091800"></script>
   </body>
 </html>

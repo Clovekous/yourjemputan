@@ -49,15 +49,22 @@ function expand(r){
 let S=null;
 const bump=()=>{for(const m of JSON.stringify(S).matchAll(/"id":"[a-z](\d+)"/g))if(+m[1]>=uid)uid=+m[1]+1};
 const norm=()=>{S.cur=S.cur||"B$";S.gifts=S.gifts||[];S.gifts.forEach(g=>g.items=g.items||[]);S.tables.forEach(t=>{t.sd=t.sd||"";delete t.head});S.limit=S.limit||600;S.vendors=S.vendors||[];S.guests.forEach(g=>{g.x=Math.max(1,+g.x||1);g.fam=g.fam||"other"})};
-let dirty=false,hist=[],sel=null,filt="all",shown=100,armed=0,saveT=0,pid=null,demo=false;const F={q:"",s:"",f:"",r:"",t:""};
+let dirty=false,hist=[],sel=null,filt="all",shown=100,armed=0,saveT=0,pid=null,demo=false,role="owner",ownerId=null,lastRev="",shareBy="";
+const canWrite=()=>!demo&&role!=="view";const F={q:"",s:"",f:"",r:"",t:""};
 document.querySelectorAll(".famsel").forEach(e=>e.innerHTML=FAM.map(([k,l])=>`<option value="${k}">${l}</option>`).join(""));
 $("#ff").innerHTML=`<option value="">All families</option>`+FAM.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("#uf").innerHTML=`<option value="">All families</option>`+FAM.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("#gf").value="father";$("#bf").value="father";
 function setStatus(t,bad){const e=$("#st");e.textContent=t;e.classList.toggle("late",!!bad)}
 function persist(){if(demo)return;dirty=true;clearTimeout(saveT);setStatus("Saving…");saveT=setTimeout(saveNow,1200)}
-async function saveNow(){if(demo||!pid)return;clearTimeout(saveT);const res=await SK.Repo.savePlanner(pid,S).catch(e=>({ok:false,error:e}));
-  if(res&&res.ok){dirty=false;setStatus("All changes saved")}else{setStatus("Couldn't save. Trying again…",true);saveT=setTimeout(saveNow,8000)}}
+async function saveNow(){if(demo||!pid||role==="view")return;clearTimeout(saveT);lastRev=Math.random().toString(36).slice(2,10);
+  const res=await SK.Repo.savePlanner(pid,S,{ownerId,rev:lastRev}).catch(e=>({ok:false,error:e}));
+  if(res&&res.ok){dirty=false;setStatus("All changes saved")}
+  else if(res&&res.error&&String(res.error.code||"").includes("permission")){setStatus(role==="edit"?"You no longer have edit access":"Couldn't save",true)}
+  else{setStatus("Couldn't save. Trying again…",true);saveT=setTimeout(saveNow,8000)}}
+/** Someone else saved: take their version unless this person has unsaved edits (theirs win on the next save). */
+function remote(d){if(!d||d.rev===lastRev||dirty)return;try{const x=JSON.parse(d.json);if(!x||x.v!==2)return;S=x;bump();norm();if(!S.tables.some(t=>t.id===sel))sel=S.tables[0]?.id;render();
+  if(d.updatedBy!==(SK.Auth.user&&SK.Auth.user.uid))setStatus(`Updated by ${d.updatedByName||"someone"}`)}catch(e){}}
 window.addEventListener("beforeunload",e=>{if(dirty&&!demo){saveNow();e.preventDefault();e.returnValue=""}});
-function commit(fn){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();fn();dirty=true;persist();render()}
+function commit(fn){if(!canWrite()&&!demo)return;hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();fn();dirty=true;persist();render()}
 const planned=i=>i.a>0?i.a:i.e;
 
 function renderHead(){
@@ -198,7 +205,32 @@ function renderNotes(){
   $("#notes").innerHTML=S.notes.slice().reverse().map(n=>{const c=(TAGS.find(x=>x[0]===n.tag)||TAGS[4])[1];return`<article class="note" style="--t:${c}"><header><span><b style="color:var(--ink);font-weight:600">${esc(n.tag)}</b> · ${esc(fmtD(n.d))}</span><button class="x" data-del="notes" data-id="${n.id}" aria-label="Delete note">×</button></header><p>${esc(n.t)}</p></article>`}).join("")||`<p class="mut">No remarks yet.</p>`;
 }
 function renderSave(){$("#undo").disabled=!hist.length}
-function render(){const f=document.activeElement?.id;renderHead();renderOverview();renderBudget();renderTasks();renderVendors();renderGifts();renderMix();renderSeating();renderGuests();renderNotes();renderSave();if(f&&document.getElementById(f)&&document.activeElement!==document.getElementById(f))document.getElementById(f).focus()}
+/** Viewers: every field read-only, except searching and filtering. */
+function lockRO(){if(role!=="view")return;document.querySelectorAll("#app input,#app select,#app textarea").forEach(e=>{if(!e.classList.contains("keep"))e.disabled=true});document.querySelectorAll("#app [draggable]").forEach(e=>e.draggable=false)}
+/* ---------- Sharing (owner) ---------- */
+let shares=[],members=[];
+const shareUrl=t=>location.href.split(/[?#]/)[0]+"?s="+encodeURIComponent(t);
+async function loadShare(){try{[shares,members]=await Promise.all([SK.Repo.listPlannerShares(pid),SK.Repo.listPlannerMembers(pid)])}catch(e){console.error(e);$("#sh-msg").textContent="Couldn't load sharing. Check your connection."}renderShare()}
+function renderShare(){
+  const row=(rl,l,d)=>{const t=shares.find(x=>x.role===rl);return`<div class="shr"><div><b>${l}</b><span class="sm mut">${d}</span></div>
+    ${t?`<div class="shl"><input readonly class="keep" value="${esc(shareUrl(t.token))}" id="shu-${rl}" aria-label="${l} link"><button type="button" data-sh="copy" data-t="${esc(t.token)}" data-r="${rl}">Copy</button><button type="button" class="ghost" data-sh="off" data-t="${esc(t.token)}">Turn off</button></div>`
+      :`<div class="shl"><button type="button" class="ghost" data-sh="make" data-r="${rl}">Create link</button></div>`}</div>`};
+  $("#sh-links").innerHTML=row("view","Can view","They see everything but can't change it.")+row("edit","Can edit","They can change anything, like you.");
+  $("#sh-people").innerHTML=members.length?members.map(m=>`<li><span><b>${esc(m.name||m.email||"Someone")}</b><span class="sm mut">${esc(m.email||"")}</span></span>
+    <select data-mrole="${esc(m.uid)}" aria-label="Access for ${esc(m.name||m.email)}"><option value="view"${m.role==="view"?" selected":""}>Can view</option><option value="edit"${m.role==="edit"?" selected":""}>Can edit</option></select>
+    <button type="button" class="ghost" data-mrm="${esc(m.uid)}">Remove</button></li>`).join(""):`<li class="mut sm">No one yet. Send a link above.</li>`;
+}
+async function shareAct(e){const b=e.target.closest("button[data-sh],button[data-mrm]");if(!b)return;const d=b.dataset,R=SK.Repo;b.disabled=true;$("#sh-msg").textContent="";
+  try{
+    if(d.sh==="make"){if(dirty||!S)await saveNow();const t=await R.createPlannerShare(pid,d.r);shares.push({token:t,role:d.r})}
+    else if(d.sh==="off"){await R.deletePlannerShare(d.t);shares=shares.filter(x=>x.token!==d.t);$("#sh-msg").textContent="Link turned off. People who already joined keep access until you remove them."}
+    else if(d.sh==="copy"){const u=shareUrl(d.t);try{await navigator.clipboard.writeText(u);$("#sh-msg").textContent="Link copied."}catch(_){const i=$("#shu-"+d.r);i.select();$("#sh-msg").textContent="Select the link and copy it."}}
+    else if(d.mrm){await R.removePlannerMember(pid,d.mrm);members=members.filter(m=>m.uid!==d.mrm)}
+  }catch(err){console.error(err);$("#sh-msg").textContent="That didn't work. Check your connection and try again."}
+  b.disabled=false;renderShare()}
+async function roleAct(e){const el=e.target.closest("[data-mrole]");if(!el)return;try{await SK.Repo.setPlannerMemberRole(pid,el.dataset.mrole,el.value);const m=members.find(x=>x.uid===el.dataset.mrole);if(m)m.role=el.value;$("#sh-msg").textContent="Access updated."}catch(err){$("#sh-msg").textContent="Couldn't change access.";renderShare()}}
+
+function render(){const f=document.activeElement?.id;renderHead();renderOverview();renderBudget();renderTasks();renderVendors();renderGifts();renderMix();renderSeating();renderGuests();renderNotes();renderSave();lockRO();if(f&&document.getElementById(f)&&document.activeElement!==document.getElementById(f))document.getElementById(f).focus()}
 
 const find=(k,id)=>S[k].find(o=>o.id===id);
 document.addEventListener("change",e=>{const el=e.target,d=el.dataset,v=el.value;
@@ -232,7 +264,7 @@ document.addEventListener("keydown",e=>{const t=e.target.closest?.("[data-tbl]")
 document.addEventListener("dragstart",e=>{const c=e.target.closest?.("[data-g]");if(c)e.dataTransfer.setData("text/plain",c.dataset.g)});
 document.addEventListener("dragover",e=>{const t=e.target.closest?.("[data-tbl]");if(t){e.preventDefault();t.classList.add("over")}});
 document.addEventListener("dragleave",e=>{const t=e.target.closest?.("[data-tbl]");if(t&&!t.contains(e.relatedTarget))t.classList.remove("over")});
-document.addEventListener("drop",e=>{const t=e.target.closest?.("[data-tbl]");if(!t)return;e.preventDefault();const id=e.dataTransfer.getData("text/plain");if(find("guests",id)){sel=t.dataset.tbl;commit(()=>find("guests",id).t=t.dataset.tbl)}});
+document.addEventListener("drop",e=>{if(!canWrite())return;const t=e.target.closest?.("[data-tbl]");if(!t)return;e.preventDefault();const id=e.dataTransfer.getData("text/plain");if(find("guests",id)){sel=t.dataset.tbl;commit(()=>find("guests",id).t=t.dataset.tbl)}});
 $("#gq").addEventListener("input",e=>{F.q=e.target.value.toLowerCase();shown=100;renderGuests()});
 $("#uq").addEventListener("input",renderUnseat);
 document.addEventListener("submit",e=>{const y=e.target.closest("[data-ybasket]");if(y){e.preventDefault();const id=y.dataset.ybasket,t=$("#ya-"+id).value.trim();if(!t)return;commit(()=>find("gifts",id).items.push({id:nid("y"),t,done:false}));setTimeout(()=>$("#ya-"+id)?.focus());return}const f=e.target.closest("[data-gside]");if(!f)return;e.preventDefault();const sd=f.dataset.gside,n=$("#xa-"+sd).value.trim();if(!n)return;commit(()=>S.gifts.push({id:nid("x"),s:sd,n,c:0,st:"buy",items:[]}));setTimeout(()=>$("#xa-"+sd)?.focus())});
@@ -267,12 +299,16 @@ function gate(kind,p){
     none:["Open the planner from your invitation","Choose an invitation on the Gold package, then open its planner from the studio."],
     missing:["We couldn't find this invitation","It may have been deleted, or it belongs to another account."],
     locked:["The wedding planner comes with Gold","Plan your budget, checklist, vendors, berian baskets, guests and seating in one place. Upgrade this invitation to the Gold package to use it. You only pay when you publish."],
-    error:["The planner couldn't load","Check your connection and try again."]}[kind];
+    error:["The planner couldn't load","Check your connection and try again."],
+    shared:["Sign in to open this planner","Someone shared their wedding planner with you. Sign in with Google to open it."],
+    revoked:["This link no longer works","The owner may have turned it off or removed your access. Ask them for a new link."],
+    nolocal:["Sharing works on the live site","Open this link on the YourJemputan website."]}[kind];
   $("#gate-t").textContent=G[0];$("#gate-p").textContent=G[1];
   const b=[];
-  if(kind==="signin")b.push(`<button type="button" id="gate-signin">Sign in with Google</button>`);
+  if(kind==="signin"||kind==="shared")b.push(`<button type="button" id="gate-signin">Sign in with Google</button>`);
   if(kind==="locked")b.push(`<a class="btn" href="studio.html?id=${encodeURIComponent(p.id)}">Upgrade in the studio</a>`);
   if(kind==="error")b.push(`<button type="button" onclick="location.reload()">Try again</button>`);
+  if(kind==="shared"||kind==="revoked"||kind==="nolocal"){$("#gate-b").innerHTML=b.join("");$("#gate").hidden=false;$("#boot").remove();const si=$("#gate-signin");if(si)si.addEventListener("click",async()=>{try{await SK.Auth.signIn();location.reload()}catch(e){$("#gate-p").textContent=SK.Auth.message(e)}});return}
   if(kind==="none"||kind==="missing")b.push(`<a class="btn" href="studio.html">Open the studio</a>`);
   b.push(`<a class="btn ghost" href="planner.html?demo=1">See a sample planner</a>`);
   $("#gate-b").innerHTML=b.join("");
@@ -282,7 +318,9 @@ function gate(kind,p){
 function start(){
   sel=S.tables[0]?.id;
   if(demo){$("#demo").hidden=false;$("#samplenote").hidden=false;$("#to-studio").href="index.html#packages";$("#to-studio").textContent="See packages"}
-  else{$("#to-studio").href="studio.html?id="+encodeURIComponent(pid);setStatus("All changes saved")}
+  else if(role!=="owner"){$("#to-studio").hidden=true;$("#ptag").textContent=`Shared by ${shareBy||"the couple"} · ${role==="edit"?"you can edit":"view only"}`;document.body.classList.toggle("ro",role==="view");setStatus(role==="view"?"View only":"All changes saved")}
+  else{$("#to-studio").href="studio.html?id="+encodeURIComponent(pid);setStatus("All changes saved");if(SK.Repo.mode==="cloud"){$("#share-btn").hidden=false;$("#share-btn2").hidden=false}}
+  if(!demo&&SK.Repo.mode==="cloud")SK.Repo.watchPlanner(pid,remote);
   document.title=(S.info.names?S.info.names+" · ":"")+"Wedding planner · YourJemputan";
   $("#app").hidden=false;render();$("#boot").remove();
 }
@@ -291,7 +329,21 @@ async function boot(){
   demo=q.get("demo")==="1";
   if(demo){S=expand(SAMPLE);bump();norm();return start()}
   const{Auth,Repo,Plans}=SK;
-  if(Auth&&Auth.enabled){await Auth.ready();if(!Auth.user)return gate("signin")}
+  const tok=q.get("s");
+  if(Auth&&Auth.enabled){await Auth.ready();if(!Auth.user)return gate(tok?"shared":"signin")}
+  if(tok){
+    if(!Auth||!Auth.enabled)return gate("nolocal");
+    if(!Auth.user)return gate("shared");
+    const sh=await Repo.getPlannerShare(tok);
+    if(!sh)return gate("revoked");
+    pid=sh.plannerId;shareBy=sh.ownerName||"";
+    if(sh.ownerId===Auth.user.uid){location.replace("planner.html?id="+encodeURIComponent(pid));return}
+    try{await Repo.joinPlanner(pid,tok,sh.role)}catch(e){console.error(e);return gate("revoked")}
+    let doc=null;try{doc=await Repo.plannerDoc(pid)}catch(e){console.error(e);return gate("revoked")}
+    if(!doc.exists||!doc.state)return gate("revoked");
+    role=sh.role;ownerId=doc.ownerId;S=doc.state.v===2?doc.state:expand(doc.state);bump();norm();
+    return start();
+  }
   pid=q.get("id")||Repo.getLastId();
   if(!pid)return gate("none");
   const p=await Repo.get(pid);
@@ -299,9 +351,15 @@ async function boot(){
   if(!Plans.get(p.plan)||!Plans.has(p.plan,"planner"))return gate("locked",p);
   let st=null;
   try{st=await Repo.getPlanner(pid)}catch(e){console.error(e);return gate("error")}
+  ownerId=Auth&&Auth.user?Auth.user.uid:null;
   S=st&&st.v===2?st:starter(p);bump();norm();
   start();
   if(!st)saveNow();
 }
+["gq","fs","ff","fr","ft","uq","us","uf"].forEach(i=>{const e=document.getElementById(i);if(e)e.classList.add("keep")});
+const openShare=()=>{const d=$("#share");if(!d)return;renderShare();d.showModal?d.showModal():d.setAttribute("open","");loadShare()};
+$("#share-btn").addEventListener("click",openShare);$("#share-btn2").addEventListener("click",openShare);
+$("#share").addEventListener("click",e=>{if(e.target.closest("[data-close]")||e.target===e.currentTarget)$("#share").close();else shareAct(e)});
+$("#share").addEventListener("change",roleAct);
 boot().catch(e=>{console.error(e);gate("error")});
 })();

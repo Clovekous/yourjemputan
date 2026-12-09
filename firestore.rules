@@ -10,6 +10,8 @@ rules_version = '2';
 //  - Guests can read a published invitation only while it is active and
 //    before its end date, and can only add well-formed RSVPs / wishes.
 //  - Usernames are unique and cannot be changed once chosen.
+//  - A Gold wedding planner is private to its owner and the people they
+//    share it with (view or edit), who must sign in.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -90,18 +92,59 @@ service cloud.firestore {
       allow delete: if owns(resource.data) || isAdmin();
     }
 
-    // ---- Wedding planner (Gold package): private to the invitation's owner.
-    //      Readable while it doesn't exist yet, so the page can tell "empty".
+    // ---- Wedding planner (Gold package): the invitation's owner, plus people
+    //      they share it with. A share link (plannerShares/{token}) lets a
+    //      signed-in person add themselves as a member with the link's role.
+    //      Readable while it doesn't exist yet, so the owner's page can tell "empty".
     match /planners/{id} {
       function inv() { return get(/databases/$(database)/documents/invitations/$(id)).data; }
-      allow read: if (signedIn() && (resource == null || resource.data.ownerId == request.auth.uid)) || isAdmin();
-      allow create, update: if signedIn()
-        && request.resource.data.keys().hasOnly(['ownerId', 'json', 'updatedAt'])
+      function memberDoc() { return /databases/$(database)/documents/planners/$(id)/members/$(request.auth.uid); }
+      function isMember() { return signedIn() && exists(memberDoc()); }
+      function canEdit() { return isMember() && get(memberDoc()).data.role == 'edit'; }
+      function wellFormed() {
+        return request.resource.data.keys().hasOnly(['ownerId', 'json', 'updatedAt', 'updatedBy', 'updatedByName', 'rev'])
+          && request.resource.data.json is string
+          && request.resource.data.json.size() < 900000
+          && inv().plan == 'gold';
+      }
+      allow read: if (signedIn() && (resource == null || resource.data.ownerId == request.auth.uid)) || isMember() || isAdmin();
+      allow create: if signedIn() && wellFormed()
         && request.resource.data.ownerId == request.auth.uid
-        && inv().ownerId == request.auth.uid
-        && inv().plan == 'gold'
-        && request.resource.data.json is string
-        && request.resource.data.json.size() < 900000;
+        && inv().ownerId == request.auth.uid;
+      allow update: if signedIn() && wellFormed()
+        && request.resource.data.ownerId == resource.data.ownerId
+        && (resource.data.ownerId == request.auth.uid || canEdit());
+      allow delete: if owns(resource.data) || isAdmin();
+
+      match /members/{uid} {
+        function plannerOwner() { return get(/databases/$(database)/documents/planners/$(id)).data.ownerId; }
+        function share(t) { return get(/databases/$(database)/documents/plannerShares/$(t)).data; }
+        allow read: if (signedIn() && (request.auth.uid == uid || plannerOwner() == request.auth.uid)) || isAdmin();
+        allow create, update: if signedIn() && (
+          (request.auth.uid == uid
+            && request.resource.data.keys().hasOnly(['role', 'token', 'name', 'email', 'joinedAt'])
+            && request.resource.data.token is string
+            && share(request.resource.data.token).plannerId == id
+            && share(request.resource.data.token).role == request.resource.data.role)
+          || (plannerOwner() == request.auth.uid
+            && resource != null
+            && request.resource.data.role in ['view', 'edit']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])));
+        allow delete: if (signedIn() && (request.auth.uid == uid || plannerOwner() == request.auth.uid)) || isAdmin();
+      }
+    }
+
+    // ---- Planner share links: unguessable tokens, readable one at a time.
+    //      Deleting a link stops new people joining; members stay until removed.
+    match /plannerShares/{token} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['plannerId', 'ownerId', 'ownerName', 'role', 'createdAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.role in ['view', 'edit']
+        && get(/databases/$(database)/documents/planners/$(request.resource.data.plannerId)).data.ownerId == request.auth.uid;
+      allow update: if false;
       allow delete: if owns(resource.data) || isAdmin();
     }
 

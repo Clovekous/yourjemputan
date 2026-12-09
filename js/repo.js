@@ -10,7 +10,9 @@
      published/{id}    public snapshot; readable only while active & not expired
        rsvps/{rid}     guest replies (create: anyone while live; read: owner/admin)
        wishes/{wid}    guest wishes (public read only when status == 'approved')
-     planners/{id}     Gold wedding planner for invitation {id} (owner only)
+     planners/{id}     Gold wedding planner for invitation {id}
+       members/{uid}   people the owner shared it with (role: view | edit)
+     plannerShares/{token}  share links: opening one adds you as a member
      admins/{uid}      admin accounts (created by hand in the console)
 
    Status: draft → pending (owner published, awaiting admin) → active (admin
@@ -132,6 +134,8 @@
   const invCol = () => db().collection('invitations');
   const pubCol = () => db().collection('published');
   const prevCol = () => db().collection('previews');
+  const plCol = () => db().collection('planners');
+  const shCol = () => db().collection('plannerShares');
   /** Long random token for draft-preview links (not guessable, not the invitation id). */
   function previewToken() {
     const a = new Uint8Array(18);
@@ -229,6 +233,12 @@
     },
     async remove(id) {
       db().collection('planners').doc(id).delete().catch(() => {});
+      shCol()
+        .where('ownerId', '==', uid())
+        .where('plannerId', '==', id)
+        .get()
+        .then((q) => q.docs.forEach((d) => d.ref.delete().catch(() => {})))
+        .catch(() => {});
       try {
         await pubCol().doc(id).delete();
       } catch (e) {
@@ -368,16 +378,84 @@
 
     /** Wedding planner (Gold): stored as one JSON string per invitation. */
     async getPlanner(id) {
-      const d = await db().collection('planners').doc(id).get();
+      const d = await plCol().doc(id).get();
       return d.exists ? JSON.parse(d.data().json || 'null') : null;
     },
-    async savePlanner(id, state) {
+    /** { exists, ownerId, state } — readable by the owner and by members. */
+    async plannerDoc(id) {
+      const d = await plCol().doc(id).get();
+      if (!d.exists) return { exists: false };
+      const x = d.data();
+      return { exists: true, ownerId: x.ownerId, state: JSON.parse(x.json || 'null') };
+    },
+    /** The owner writes the whole document; an editor updates it and keeps the owner's id. */
+    async savePlanner(id, state, { ownerId, rev } = {}) {
+      const u = SK.Auth.user;
+      const rec = {
+        json: JSON.stringify(state),
+        updatedAt: fsv().serverTimestamp(),
+        updatedBy: u.uid,
+        updatedByName: (u.displayName || u.email || '').slice(0, 80),
+        rev: rev || '',
+      };
       try {
-        await db().collection('planners').doc(id).set({ ownerId: uid(), json: JSON.stringify(state), updatedAt: fsv().serverTimestamp() });
+        if (!ownerId || ownerId === u.uid) await plCol().doc(id).set(Object.assign({ ownerId: u.uid }, rec));
+        else await plCol().doc(id).update(rec);
         return { ok: true };
       } catch (e) {
         return { ok: false, error: e };
       }
+    },
+    /** Live updates from other people editing the same planner. Returns an unsubscribe function. */
+    watchPlanner(id, cb) {
+      return plCol()
+        .doc(id)
+        .onSnapshot(
+          (d) => d.exists && !d.metadata.hasPendingWrites && cb(d.data()),
+          () => {}
+        );
+    },
+    async listPlannerShares(id) {
+      const q = await shCol().where('ownerId', '==', uid()).where('plannerId', '==', id).get();
+      return q.docs.map((d) => Object.assign({ token: d.id }, d.data()));
+    },
+    async createPlannerShare(id, role) {
+      const token = previewToken();
+      const u = SK.Auth.user;
+      await shCol().doc(token).set({ plannerId: id, ownerId: u.uid, ownerName: (u.displayName || u.email || '').slice(0, 80), role, createdAt: fsv().serverTimestamp() });
+      return token;
+    },
+    async deletePlannerShare(token) {
+      await shCol().doc(token).delete();
+    },
+    async getPlannerShare(token) {
+      try {
+        const d = await shCol().doc(token).get();
+        return d.exists ? d.data() : null;
+      } catch (e) {
+        return null;
+      }
+    },
+    /** Opening a share link: record this person as a member with the link's role. */
+    async joinPlanner(id, token, role) {
+      const u = SK.Auth.user;
+      await plCol().doc(id).collection('members').doc(u.uid).set({
+        role,
+        token,
+        name: (u.displayName || '').slice(0, 80),
+        email: (u.email || '').slice(0, 120),
+        joinedAt: fsv().serverTimestamp(),
+      });
+    },
+    async listPlannerMembers(id) {
+      const q = await plCol().doc(id).collection('members').get();
+      return q.docs.map((d) => Object.assign({ uid: d.id }, d.data()));
+    },
+    async setPlannerMemberRole(id, memberUid, role) {
+      await plCol().doc(id).collection('members').doc(memberUid).update({ role });
+    },
+    async removePlannerMember(id, memberUid) {
+      await plCol().doc(id).collection('members').doc(memberUid).delete();
     },
 
     /* ----- Admin (enforced by firestore.rules, not by this code) ----- */
@@ -456,7 +534,7 @@
   };
   [
     'list', 'get', 'create', 'save', 'remove', 'duplicate', 'publish', 'unpublish', 'getLastId', 'setLastId',
-    'getPublished', 'getDraft', 'sharePreview', 'stopPreview', 'getPreview', 'addEntry', 'approvedWishes', 'getSettings', 'getPlanner', 'savePlanner', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
+    'getPublished', 'getDraft', 'sharePreview', 'stopPreview', 'getPreview', 'addEntry', 'approvedWishes', 'getSettings', 'getPlanner', 'savePlanner', 'plannerDoc', 'listPlannerShares', 'createPlannerShare', 'deletePlannerShare', 'getPlannerShare', 'joinPlanner', 'listPlannerMembers', 'setPlannerMemberRole', 'removePlannerMember', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
   ].forEach((k) => {
     SK.Repo[k] = (...args) => {
       const b = SK.Repo.backend;

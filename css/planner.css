@@ -221,3 +221,30 @@ a.btn.ghost{background:transparent;color:var(--ol)}
 .gate__card .add{justify-content:center}
 .pboot{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);color:var(--mut);font-size:15px;z-index:50}
 [hidden]{display:none!important}
+
+/* sharing */
+.pbar__share{min-height:40px;padding:6px 18px}
+.share{border:0;border-radius:18px;padding:0;max-width:min(560px,calc(100vw - 24px));width:100%;background:var(--bg);color:var(--ink);box-shadow:0 24px 60px -24px rgba(40,30,15,.45)}
+.share::backdrop{background:rgba(31,27,22,.45)}
+.share__in{padding:22px 24px;display:grid;gap:12px}
+.share header{display:flex;justify-content:space-between;align-items:center}
+.share h2{font-size:30px}
+.share h3{margin:8px 0 0}
+.shr{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.shr>div:first-child{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.shl{display:flex;flex-wrap:wrap;gap:6px}
+.shl input{flex:1 1 200px;font-size:14px}
+.shl button{min-height:40px;padding:6px 14px}
+.shp{list-style:none;margin:0;padding:0}
+.shp li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.shp li>span{display:grid}
+.shp select{min-height:38px;font-size:14px}
+.shp button{min-height:38px;padding:4px 12px;font-size:14px}
+#sh-msg:empty{display:none}
+#sh-msg{margin:0;color:var(--ol)}
+/* view-only: show everything, hide every way to change it */
+body.ro button.x,body.ro [data-seat],body.ro [data-unseat],body.ro [data-del],body.ro #fill,body.ro #addtbl,body.ro #clearg,body.ro .bulk,body.ro form.add,body.ro form.bka,body.ro #undo,body.ro label:has(#tcount),body.ro label:has(#tcap),body.ro #tside{display:none!important}
+body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor;cursor:default}
+body.ro input[type=checkbox]:disabled{opacity:.85}
+@media(max-width:600px){.shp li{grid-template-columns:minmax(0,1fr) auto}.shp li button{grid-column:1/-1;justify-self:start}}
+body.ro select:disabled{appearance:none;-webkit-appearance:none;background-image:none}

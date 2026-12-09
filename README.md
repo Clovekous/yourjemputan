@@ -42,7 +42,7 @@ python3 -m http.server 8080
 ```
 index.html           home page (designs, features, packages)
 studio.html          editor
-planner.html         wedding planner (Gold package): ?id=<invitation> or ?demo=1
+planner.html         wedding planner (Gold package): ?id=<invitation>, ?s=<share link> or ?demo=1
 invitation.html      standalone published invitation
 css/styles.css       design tokens + shared UI components
 css/studio.css       editor layout
