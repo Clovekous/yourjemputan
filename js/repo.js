@@ -534,7 +534,7 @@
   };
   [
     'list', 'get', 'create', 'save', 'remove', 'duplicate', 'publish', 'unpublish', 'getLastId', 'setLastId',
-    'getPublished', 'getDraft', 'sharePreview', 'stopPreview', 'getPreview', 'addEntry', 'approvedWishes', 'getSettings', 'getPlanner', 'savePlanner', 'plannerDoc', 'listPlannerShares', 'createPlannerShare', 'deletePlannerShare', 'getPlannerShare', 'joinPlanner', 'listPlannerMembers', 'setPlannerMemberRole', 'removePlannerMember', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
+    'getPublished', 'getDraft', 'sharePreview', 'stopPreview', 'getPreview', 'addEntry', 'approvedWishes', 'getSettings', 'getPlanner', 'savePlanner', 'plannerDoc', 'watchPlanner', 'listPlannerShares', 'createPlannerShare', 'deletePlannerShare', 'getPlannerShare', 'joinPlanner', 'listPlannerMembers', 'setPlannerMemberRole', 'removePlannerMember', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
   ].forEach((k) => {
     SK.Repo[k] = (...args) => {
       const b = SK.Repo.backend;

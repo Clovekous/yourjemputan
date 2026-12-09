@@ -294,7 +294,7 @@ function starter(p){
     vendors:[],tables,guests:[],notes:[],
     gifts:SAMPLE.gifts.map(([sd,n,,,it])=>({id:nid("x"),s:sd,n,c:0,st:"buy",items:(it||[]).map(([t])=>({id:nid("y"),t,done:false}))}))};
 }
-function gate(kind,p){
+function gate(kind,p,err){
   const G={signin:["Sign in to open your planner","Your wedding planner is saved to your YourJemputan account."],
     none:["Open the planner from your invitation","Choose an invitation on the Gold package, then open its planner from the studio."],
     missing:["We couldn't find this invitation","It may have been deleted, or it belongs to another account."],
@@ -303,7 +303,7 @@ function gate(kind,p){
     shared:["Sign in to open this planner","Someone shared their wedding planner with you. Sign in with Google to open it."],
     revoked:["This link no longer works","The owner may have turned it off or removed your access. Ask them for a new link."],
     nolocal:["Sharing works on the live site","Open this link on the YourJemputan website."]}[kind];
-  $("#gate-t").textContent=G[0];$("#gate-p").textContent=G[1];
+  $("#gate-t").textContent=G[0];$("#gate-p").textContent=G[1]+(err?` (${String(err.code||err.message||err).slice(0,120)})`:"");
   const b=[];
   if(kind==="signin"||kind==="shared")b.push(`<button type="button" id="gate-signin">Sign in with Google</button>`);
   if(kind==="locked")b.push(`<a class="btn" href="studio.html?id=${encodeURIComponent(p.id)}">Upgrade in the studio</a>`);
@@ -320,7 +320,7 @@ function start(){
   if(demo){$("#demo").hidden=false;$("#samplenote").hidden=false;$("#to-studio").href="index.html#packages";$("#to-studio").textContent="See packages"}
   else if(role!=="owner"){$("#to-studio").hidden=true;$("#ptag").textContent=`Shared by ${shareBy||"the couple"} · ${role==="edit"?"you can edit":"view only"}`;document.body.classList.toggle("ro",role==="view");setStatus(role==="view"?"View only":"All changes saved")}
   else{$("#to-studio").href="studio.html?id="+encodeURIComponent(pid);setStatus("All changes saved");if(SK.Repo.mode==="cloud"){$("#share-btn").hidden=false;$("#share-btn2").hidden=false}}
-  if(!demo&&SK.Repo.mode==="cloud")SK.Repo.watchPlanner(pid,remote);
+  if(!demo&&SK.Repo.mode==="cloud"){try{SK.Repo.watchPlanner(pid,remote)}catch(e){console.error(e)}}
   document.title=(S.info.names?S.info.names+" · ":"")+"Wedding planner · YourJemputan";
   $("#app").hidden=false;render();$("#boot").remove();
 }
@@ -350,7 +350,7 @@ async function boot(){
   if(!p)return gate("missing");
   if(!Plans.get(p.plan)||!Plans.has(p.plan,"planner"))return gate("locked",p);
   let st=null;
-  try{st=await Repo.getPlanner(pid)}catch(e){console.error(e);return gate("error")}
+  try{st=await Repo.getPlanner(pid)}catch(e){console.error(e);return gate("error",null,e)}
   ownerId=Auth&&Auth.user?Auth.user.uid:null;
   S=st&&st.v===2?st:starter(p);bump();norm();
   start();
@@ -361,5 +361,5 @@ const openShare=()=>{const d=$("#share");if(!d)return;renderShare();d.showModal?
 $("#share-btn").addEventListener("click",openShare);$("#share-btn2").addEventListener("click",openShare);
 $("#share").addEventListener("click",e=>{if(e.target.closest("[data-close]")||e.target===e.currentTarget)$("#share").close();else shareAct(e)});
 $("#share").addEventListener("change",roleAct);
-boot().catch(e=>{console.error(e);gate("error")});
+boot().catch(e=>{console.error(e);gate("error",null,e)});
 })();
