@@ -284,3 +284,11 @@ body.ro select:disabled{appearance:none;-webkit-appearance:none;background-image
 .zone header h3{margin:0}
 .zadd{min-height:36px;padding:4px 12px;font-size:14px;background:transparent;color:var(--ol)}
 @media(max-width:900px){.stool{grid-template-columns:minmax(0,1fr) auto}.stool__l{grid-column:1/-1}}
+.zbtns{display:flex;gap:6px;flex-wrap:wrap}
+/* compact tables in the hall areas: two per row beside the side panel */
+.tg{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
+.tg .tbl{height:150px}
+.tg .disc{width:78px;height:78px;margin:-39px;padding:6px}
+.tg .disc b{font-size:13px}
+.tg .disc small{font-size:12px}
+.tg .st8{width:24px;height:24px;margin:-12px;font-size:10px;transform:rotate(var(--a)) translate(56px) rotate(calc(var(--a) * -1))}
