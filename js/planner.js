@@ -82,7 +82,7 @@ function renderOverview(){
   for(const x of byCat){if(!x.v)continue;const len=x.v/scale*C;arcs+=`<circle cx="60" cy="60" r="48" fill="none" stroke="${x.c}" stroke-width="16" stroke-dasharray="${Math.max(len-1,0)} ${C}" stroke-dashoffset="${-off}"/>`;off+=len}
   $("#dsvg").innerHTML=arcs;
   const left=S.budget-tot;$("#dleft").textContent=rm(Math.abs(left));$("#dleft").className=left<0?"late":"";
-  if(!S.budget){$("#dleft").textContent=rm(tot);$("#dleft").className="";$("#dsub").textContent="planned · set a total budget below"}else $("#dsub").textContent=left<0?"over budget":`left of ${rm(S.budget)}`;
+  if(!S.budget){$("#dleft").textContent=rm(tot);$("#dleft").className="";$("#dsub").textContent="planned so far · add a total budget below"}else $("#dsub").textContent=left<0?"over budget":`left of ${rm(S.budget)}`;
   $("#leg").innerHTML=byCat.map(x=>`<li><i class="sw" style="background:${x.c}"></i><span>${x.l}</span><span class="num">${rm(x.v)}</span></li>`).join("");
   const paid=S.items.reduce((s,i)=>s+(+i.p||0),0),done=S.tasks.filter(t=>t.done).length,td=today();
   const coming=S.guests.filter(g=>g.r!=="no"),hc=coming.reduce((s,g)=>s+(+g.x||1),0),seated=coming.filter(g=>g.t).reduce((s,g)=>s+(+g.x||1),0);
@@ -113,14 +113,14 @@ function renderBudget(){
   const max=Math.max(1,...CATS.map(([k])=>S.items.filter(i=>i.c===k).reduce((s,i)=>s+Math.max(i.e,i.a||0),0)));
   $("#cats").innerHTML=CATS.map(([k,l])=>{const it=S.items.filter(i=>i.c===k);const p=it.reduce((s,i)=>s+(+i.p||0),0),a=it.reduce((s,i)=>s+(+i.a||0),0),e=it.reduce((s,i)=>s+(i.a>0?0:+i.e||0),0);
     if(!it.length)return"";return`<div class="cat"><div class="row"><span>${l}</span><span class="num">${rm(a+e)}</span></div><div class="bar"><i style="width:${p/max*100}%;background:var(--ol)"></i><i style="width:${Math.max(a-p,0)/max*100}%;background:var(--sage)"></i><i style="width:${e/max*100}%;background:var(--line)"></i></div></div>`}).join("");
-  $("#btab tbody").innerHTML=S.items.map(i=>`<tr><td class="bn"><textarea rows="1" class="grow" id="b-${i.id}-n" data-b="${i.id}" data-f="n" aria-label="Item">${esc(i.n)}</textarea></td><td class="bcv"><select id="b-${i.id}-c" data-b="${i.id}" data-f="c" aria-label="Category">${opts(i.c)}</select><select class="bvend${i.vd&&find("vendors",i.vd)?"":" none"}" id="b-${i.id}-vd" data-b="${i.id}" data-f="vd" aria-label="Vendor for ${esc(i.n)}">${vendOpts(i)}</select></td><td><select class="bside ${i.s||"both"}" id="b-${i.id}-s" data-b="${i.id}" data-f="s" aria-label="Side">${[["","Both"],["B","Bride"],["G","Groom"]].map(([k,l])=>`<option value="${k}"${(i.s||"")===k?" selected":""}>${l}</option>`).join("")}</select></td>
+  $("#btab tbody").innerHTML=S.items.map(i=>`<tr data-row="${i.id}"><td class="bhc"><button type="button" class="bh" data-bh="${i.id}" aria-label="Move ${esc(i.n)}: drag, or use the up and down arrow keys" title="Drag to reorder">⠿</button></td><td class="bn"><textarea rows="1" class="grow" id="b-${i.id}-n" data-b="${i.id}" data-f="n" aria-label="Item">${esc(i.n)}</textarea></td><td class="bcv"><select id="b-${i.id}-c" data-b="${i.id}" data-f="c" aria-label="Category">${opts(i.c)}</select><select class="bvend${i.vd&&find("vendors",i.vd)?"":" none"}" id="b-${i.id}-vd" data-b="${i.id}" data-f="vd" aria-label="Vendor for ${esc(i.n)}">${vendOpts(i)}</select></td><td><select class="bside ${i.s||"both"}" id="b-${i.id}-s" data-b="${i.id}" data-f="s" aria-label="Side">${[["","Both"],["B","Bride"],["G","Groom"]].map(([k,l])=>`<option value="${k}"${(i.s||"")===k?" selected":""}>${l}</option>`).join("")}</select></td>
    ${["e","a","p"].map(f=>`<td><input class="n" inputmode="numeric" id="b-${i.id}-${f}" data-b="${i.id}" data-f="${f}" value="${i[f]?(+i[f]).toLocaleString("en-MY"):""}" aria-label="${f}"></td>`).join("")}
    <td class="num bal">${balCell(i)}</td><td class="bnc"><textarea rows="1" class="grow bnote" id="b-${i.id}-note" data-b="${i.id}" data-f="note" placeholder="Add a note" aria-label="Notes for ${esc(i.n)}">${esc(i.note||"")}</textarea></td>
    <td><button class="x" data-del="items" data-id="${i.id}" aria-label="Delete ${esc(i.n)}">×</button></td></tr>`).join("");
   $("#bsides").innerHTML=[["B","Bride's side"],["G","Groom's side"],["","Both sides"]].map(([k,l])=>{const it=S.items.filter(i=>(i.s||"")===k),tot=it.reduce((s,i)=>s+price(i),0),pd=it.reduce((s,i)=>s+(+i.p||0),0),bl=it.reduce((s,i)=>s+Math.max(0,price(i)-(+i.p||0)),0);
     return`<div class="bsd ${k||"both"}"><span class="sm">${l} <span class="mut">· ${it.length} item${it.length===1?"":"s"}</span></span><b>${rm(tot)}</b><span class="sm mut">${rm(pd)} paid · ${bl?`${rm(bl)} to pay`:"nothing to pay"}</span></div>`}).join("");
   const sum=f=>S.items.reduce((s,i)=>s+(+i[f]||0),0),bal=S.items.reduce((s,i)=>s+Math.max(0,price(i)-(+i.p||0)),0);
-  $("#btab tfoot").innerHTML=`<tr><td colspan="3">Total</td><td class="num">${rm(sum("e"))}</td><td class="num">${rm(sum("a"))}</td><td class="num">${rm(sum("p"))}</td><td class="num">${rm(bal)}</td><td></td><td></td></tr>`;
+  $("#btab tfoot").innerHTML=`<tr><td colspan="4">Total</td><td class="num">${rm(sum("e"))}</td><td class="num">${rm(sum("a"))}</td><td class="num">${rm(sum("p"))}</td><td class="num">${rm(bal)}</td><td></td><td></td></tr>`;
   growAll($("#btab"));
 }
 function renderTasks(){
@@ -298,6 +298,20 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tbl
   if(d.tbl){sel=d.tbl;renderSeating();if(innerWidth<900)$("#tpanel").scrollIntoView({behavior:"smooth",block:"nearest"})}
 });
 document.addEventListener("input",e=>{if(e.target.matches?.("textarea.grow"))grow(e.target)});
+// reorder budget items: drag the handle (mouse or touch), or arrow keys on it
+function moveItem(id,to){const from=S.items.findIndex(i=>i.id===id);if(from<0||to===from||to===from+1||to<0||to>S.items.length)return;
+  commit(()=>{const [it]=S.items.splice(from,1);S.items.splice(to>from?to-1:to,0,it)})}
+let bDrag=null;
+document.addEventListener("pointerdown",e=>{const h=e.target.closest?.(".bh");if(!h||role==="view")return;e.preventDefault();try{h.setPointerCapture(e.pointerId)}catch(_){}
+  bDrag={id:h.dataset.bh,row:h.closest("tr"),to:null};bDrag.row.classList.add("dragging");document.body.classList.add("bdrag")});
+document.addEventListener("pointermove",e=>{if(!bDrag)return;const rows=[...document.querySelectorAll("#btab tbody tr")];rows.forEach(r=>r.classList.remove("dropb","dropa"));
+  let to=rows.length;for(let k=0;k<rows.length;k++){const b=rows[k].getBoundingClientRect();if(e.clientY<b.top+b.height/2){to=k;break}}
+  bDrag.to=to;if(to<rows.length)rows[to].classList.add("dropb");else rows[rows.length-1]?.classList.add("dropa");
+  const sc=document.scrollingElement,m=60;if(e.clientY<m)sc.scrollTop-=12;else if(e.clientY>innerHeight-m)sc.scrollTop+=12});
+const endDrag=()=>{if(!bDrag)return;const d=bDrag;bDrag=null;document.body.classList.remove("bdrag");document.querySelectorAll("#btab tr").forEach(r=>r.classList.remove("dragging","dropb","dropa"));if(d.to!=null)moveItem(d.id,d.to)};
+document.addEventListener("pointerup",endDrag);document.addEventListener("pointercancel",()=>{if(bDrag)bDrag.to=null;endDrag()});
+document.addEventListener("keydown",e=>{const h=e.target.closest?.(".bh");if(!h||role==="view"||!["ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();
+  const id=h.dataset.bh,i=S.items.findIndex(x=>x.id===id);moveItem(id,e.key==="ArrowUp"?i-1:i+2);$(`[data-bh="${id}"]`)?.focus()});
 let growT=0;addEventListener("resize",()=>{clearTimeout(growT);growT=setTimeout(()=>growAll(document),150)});document.fonts?.ready.then(()=>growAll(document));
 document.addEventListener("keydown",e=>{if(e.target.matches?.("textarea.grow")&&e.key==="Enter"){e.preventDefault();e.target.blur();return}});
 document.addEventListener("keydown",e=>{const t=e.target.closest?.("[data-tbl]");if(t&&(e.key==="Enter"||e.key===" ")&&e.target===t){e.preventDefault();t.click()}});

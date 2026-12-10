@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="css/planner.css?v=202612102000" />
+    <link rel="stylesheet" href="css/planner.css?v=202612102100" />
   </head>
   <body>
     <div class="pboot" id="boot" role="status">Opening your planner…</div>
@@ -48,7 +48,7 @@
   <div class="bg">
     <div><h3>By category</h3><div class="cats" id="cats"></div>
       <div class="key"><span style="--k:var(--ol)">Paid</span><span style="--k:var(--sage)">Still to pay</span><span style="--k:var(--line)">Estimate only</span></div><div class="bsides" id="bsides"></div></div>
-    <div><div class="scroll"><table id="btab"><thead><tr><th>Item</th><th>Category &amp; vendor</th><th>Side</th><th class="num">Estimate</th><th class="num">Actual</th><th class="num">Paid</th><th class="num">Balance</th><th>Notes</th><th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div><div class="scroll"><table id="btab"><thead><tr><th class="bhc"><span class="vh">Move</span></th><th>Item</th><th>Category &amp; vendor</th><th>Side</th><th class="num">Estimate</th><th class="num">Actual</th><th class="num">Paid</th><th class="num">Balance</th><th>Notes</th><th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
       <form class="add" id="badd"><input type="text" id="bn" placeholder="New item, e.g. Bunga manggar" required><select id="bc" aria-label="Category"></select><select id="bsd" aria-label="Side"><option value="">Both sides</option><option value="B">Bride's side</option><option value="G">Groom's side</option></select><input id="be" inputmode="numeric" placeholder="Estimate" style="width:9em"><button>Add item</button></form>
       <p class="sm mut">Actual is the quoted or contracted price. Leave it blank while you only have an estimate. Balance is what is left to pay: actual (or the estimate, if there is no actual yet) minus paid.</p></div>
   </div>
@@ -142,14 +142,14 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-    <script src="js/app.js?v=202612102000"></script>
-    <script src="js/templates.js?v=202612102000"></script>
-    <script src="js/model.js?v=202612102000"></script>
-    <script src="js/plans.js?v=202612102000"></script>
-    <script src="js/firebase-config.js?v=202612102000"></script>
-    <script src="js/auth.js?v=202612102000"></script>
-    <script src="js/storage.js?v=202612102000"></script>
-    <script src="js/repo.js?v=202612102000"></script>
-    <script src="js/planner.js?v=202612102000"></script>
+    <script src="js/app.js?v=202612102100"></script>
+    <script src="js/templates.js?v=202612102100"></script>
+    <script src="js/model.js?v=202612102100"></script>
+    <script src="js/plans.js?v=202612102100"></script>
+    <script src="js/firebase-config.js?v=202612102100"></script>
+    <script src="js/auth.js?v=202612102100"></script>
+    <script src="js/storage.js?v=202612102100"></script>
+    <script src="js/repo.js?v=202612102100"></script>
+    <script src="js/planner.js?v=202612102100"></script>
   </body>
 </html>

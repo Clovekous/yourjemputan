@@ -268,7 +268,7 @@ a.btn.ghost{background:transparent;color:var(--ol)}
 #sh-msg:empty{display:none}
 #sh-msg{margin:0;color:var(--ol)}
 /* view-only: show everything, hide every way to change it */
-body.ro .stool,body.ro .zadd,body.ro [data-tempty],body.ro button.x,body.ro [data-seat],body.ro [data-unseat],body.ro [data-del],body.ro #fill,body.ro #addtbl,body.ro #clearg,body.ro .bulk,body.ro form.add,body.ro form.bka,body.ro #undo,body.ro label:has(#tcount),body.ro label:has(#tcap),body.ro #tside,body.ro #pickmode,body.ro #pickbar{display:none!important}
+body.ro .stool,body.ro .zadd,body.ro [data-tempty],body.ro button.x,body.ro [data-seat],body.ro [data-unseat],body.ro [data-del],body.ro #fill,body.ro #addtbl,body.ro #clearg,body.ro .bulk,body.ro form.add,body.ro form.bka,body.ro #undo,body.ro label:has(#tcount),body.ro label:has(#tcap),body.ro #tside,body.ro #pickmode,body.ro #pickbar,body.ro .bhc{display:none!important}
 body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor;cursor:default}
 body.ro input[type=checkbox]:disabled{opacity:.85}
 @media(max-width:600px){.shp li{grid-template-columns:minmax(0,1fr) auto}.shp li button{grid-column:1/-1;justify-self:start}}
@@ -349,3 +349,19 @@ body.ro select:disabled{appearance:none;-webkit-appearance:none;background-image
 #btab td{padding:4px 3px}
 #btab td.bal{padding-right:8px}
 #btab td.bcv select{min-height:30px;height:30px;padding-top:0;padding-bottom:0}
+/* reorder budget rows */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#btab .bhc{width:26px;padding:0}
+#btab .bh{all:unset;display:grid;place-items:center;width:24px;height:36px;border-radius:6px;cursor:grab;color:var(--mut);font-size:16px;touch-action:none;user-select:none}
+#btab .bh:hover{background:var(--panel);color:var(--ink)}
+#btab .bh:focus-visible{outline:2px solid var(--ol);outline-offset:1px}
+body.bdrag,body.bdrag *{cursor:grabbing!important;user-select:none}
+#btab tr.dragging{opacity:.45;background:var(--panel)}
+#btab tr.dropb td{box-shadow:inset 0 3px 0 var(--ol)}
+#btab tr.dropa td{box-shadow:inset 0 -3px 0 var(--ol)}
+/* readable numbers: Cormorant's default old-style figures make 0 look like "o" and 1 like "I" */
+.count b,.dn .c b,.mt .row b,.gbig b,.mixtop b,.bsd b,.mono,h1,h2,.disp{font-variant-numeric:lining-nums}
+/* donut centre: keep the caption inside the ring */
+.dn .c{place-content:unset;grid-template-columns:minmax(0,1fr);align-content:center;padding:22%}
+.dn .c b{font-size:clamp(22px,2.6vw,30px);white-space:nowrap}
+.dn .c span,.dn .c small,.dn .c #dsub{font-size:12.5px;line-height:1.3;margin-top:4px}
