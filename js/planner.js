@@ -48,7 +48,7 @@ function expand(r){
 }
 let S=null;
 const bump=()=>{for(const m of JSON.stringify(S).matchAll(/"id":"[a-z](\d+)"/g))if(+m[1]>=uid)uid=+m[1]+1};
-const norm=()=>{S.famx=S.famx||[];S.cur=S.cur||"B$";S.gifts=S.gifts||[];S.gifts.forEach(g=>g.items=g.items||[]);S.tables.forEach(t=>{t.sd=t.sd||"";delete t.head});S.limit=S.limit||600;S.vendors=S.vendors||[];S.guests.forEach(g=>{g.x=Math.max(1,+g.x||1);g.fam=g.fam||"other"})};
+const norm=()=>{S.famx=S.famx||[];S.cur=S.cur||"B$";S.gifts=S.gifts||[];S.gifts.forEach(g=>g.items=g.items||[]);S.tables.forEach(t=>{t.sd=t.sd||"";delete t.head});S.limit=S.limit||600;S.slim=S.slim||{};S.vendors=S.vendors||[];S.guests.forEach(g=>{g.x=Math.max(1,+g.x||1);g.fam=g.fam||"other"})};
 let dirty=false,hist=[],sel=null,filt="all",shown=100,armed=0,saveT=0,pid=null,demo=false,role="owner",ownerId=null,lastRev="",shareBy="";
 const canWrite=()=>!demo&&role!=="view";const F={q:"",s:"",f:"",r:"",t:""};
 /** Standard family groups plus the couple's own (e.g. "Pulaie", "Manggis" from an imported sheet). */
@@ -139,13 +139,18 @@ function renderGifts(){
   $("#gx").innerHTML=col("G","From the groom's side","Berian taken to the bride's family")+col("B","From the bride's side","Return gifts for the groom's family");
   const all=S.gifts.length,rd=S.gifts.filter(g=>g.st==="ready").length;$("#gxsum").textContent=`${rd} of ${all} baskets decorated`;
 }
+// side pax limits: S.slim.B / S.slim.G (null = takes the rest of the total)
+function sideLim(s){const o=S.slim||{},t=s==="B"?"G":"B";if(o[s]!=null)return o[s];return o[t]!=null?Math.max(0,S.limit-o[t]):null}
 function renderMix(){
   if(document.activeElement!==$("#lim"))$("#lim").value=S.limit;
+  for(const s of["B","G"]){const el=$("#lim"+s),fx=S.slim[s]!=null,L=sideLim(s);if(document.activeElement!==el)el.value=fx?S.slim[s]:"";el.placeholder=L!=null?`${L} (rest)`:"No limit";el.classList.toggle("auto",!fx&&L!=null)}
   const inv=S.guests.filter(g=>g.r!=="no"),B=pax(inv.filter(g=>g.s==="B")),G=pax(inv.filter(g=>g.s==="G")),all=B+G;
   const cell=(s,k)=>pax(inv.filter(g=>g.s===s&&g.fam===k));const std=k=>FAM0.some(f=>f[0]===k);const mx=Math.max(1,...FAMS().flatMap(([k])=>[cell("B",k),cell("G",k)]));
   const col=(s,l,c)=>`<div><h3>${l}</h3>${FAMS().map(([k,fl])=>{const v=cell(s,k);if(!v&&!std(k))return"";return`<div class="fr"><span>${esc(fl)}</span><div class="bar"><i style="width:${v/mx*100}%;background:${c}"></i></div><span class="num">${v}</span></div>`}).join("")}</div>`;
   const yes=pax(S.guests.filter(g=>g.r==="yes")),may=pax(S.guests.filter(g=>g.r==="maybe")),no=pax(S.guests.filter(g=>g.r==="no")),L=Math.max(S.limit,all)||1;
-  $("#mix").innerHTML=`<div><div class="mixtop"><div><b>${B}</b>Bride's side</div><div style="text-align:right"><b>${G}</b>Groom's side</div></div>
+  const sl=(s,v)=>{const L=sideLim(s);if(L==null)return"";const over=v-L;return`<span class="sl ${over>0?"late":"mut"}">of ${L}${S.slim[s]!=null?" fixed":""} · ${over>0?`${over} over`:`${-over} to spare`}</span><span class="slbar"><i style="width:${Math.min(100,L?v/L*100:100)}%;background:${over>0?"var(--warn)":s==="B"?"var(--blush)":"var(--ol)"}"></i></span>`};
+  const both=S.slim.B!=null&&S.slim.G!=null&&S.slim.B+S.slim.G!==S.limit;
+  $("#mix").innerHTML=`<div><div class="mixtop"><div><b>${B}</b>Bride's side${sl("B",B)}</div><div style="text-align:right"><b>${G}</b>Groom's side${sl("G",G)}</div></div>${both?`<p class="sm late" style="margin:6px 0 0">Side limits add up to ${S.slim.B+S.slim.G}, but the guest limit is ${S.limit}.</p>`:""}
    <div class="split">${all?`<i style="flex:${B};background:var(--blush)"></i><i style="flex:${G};background:var(--ol)"></i>`:""}</div>
    <div class="mixcols">${col("B","Bride's side by family","var(--blush)")}${col("G","Groom's side by family","var(--ol)")}</div></div>
    <div class="meters"><div class="mt"><div class="row"><span>Invited against limit</span><b class="${all>S.limit?"late":""}">${all} / ${S.limit}</b></div><div class="bar"><i style="width:${all/L*100}%;background:var(--ol)"></i></div><div class="sm ${all>S.limit?"late":"mut"}">${all>S.limit?`${all-S.limit} pax over the limit`:`${S.limit-all} pax to spare`} · ${S.guests.length} entries</div></div>
@@ -257,6 +262,7 @@ document.addEventListener("change",e=>{const el=e.target,d=el.dataset,v=el.value
   if(d.t)return commit(()=>{const t=find("tables",d.t);t[d.f]=d.f==="cap"?Math.max(1,Math.min(20,Math.round(num(v))||1)):v});
   if(d.g2)return commit(()=>{const g=find("guests",d.g2);g[d.f]=d.f==="t"?(v||null):d.f==="x"?Math.max(1,Math.min(99,Math.round(num(v))||1)):v;if(d.f==="r"&&v==="no")g.t=null});
   if(el.id==="lim")return commit(()=>S.limit=Math.max(1,Math.round(num(v))||600));
+  if(el.id==="limB"||el.id==="limG")return commit(()=>{const s=el.id.slice(3),t=String(v).trim();S.slim[s]=t===""?null:Math.max(0,Math.min(S.limit,Math.round(num(t))||0))});
   if(["fs","ff","fr","ft"].includes(el.id)){F[el.id[1]]=v;shown=100;return renderGuests()}
   if(el.id==="us"||el.id==="uf")return renderUnseat();
 });
@@ -327,7 +333,8 @@ function renderBulk(){
   $("#bmap").innerHTML=labels.length?`<h3>Groups in your list</h3><p class="sm mut">Choose which side each group belongs to. Its name is kept as a family group.</p>`+labels.map(k=>{const g=bMap[k],rs=bRows.filter(r=>r.label&&r.label.toLowerCase()===k&&!r.skip);
     return`<div class="bmr"><span><b>${esc(g.label)}</b><span class="sm mut">${rs.length} ${rs.length===1?"row":"rows"} · ${pax(rs)} pax</span></span><span class="sg"><button type="button" data-gm="${esc(k)}" data-v="B" class="${g.s==="B"?"on b":""}">Bride</button><button type="button" data-gm="${esc(k)}" data-v="G" class="${g.s==="G"?"on g":""}">Groom</button></span>${famSel(g.fam==="new"?"new:"+g.label:g.fam,`data-gmf="${esc(k)}"`)}</div>`}).join(""):"";
   const B=pax(live.filter(r=>r.s==="B")),G=pax(live.filter(r=>r.s==="G"));
-  $("#bsum").textContent=live.length?`${live.length} entries · ${pax(live)} pax · Bride's side ${B} · Groom's side ${G}`:"Nothing to add yet";
+  const inv=$("#br").value==="no"?[]:S.guests.filter(g=>g.r!=="no"),warn=[["B",B,"Bride's"],["G",G,"Groom's"]].map(([s,v,l])=>{const L=sideLim(s),now=pax(inv.filter(g=>g.s===s));return L!=null&&v&&now+v>L?`${l} side would be ${now+v} of ${L} (${now+v-L} over)`:""}).filter(Boolean);
+  $("#bsum").innerHTML=live.length?`${live.length} entries · ${pax(live)} pax · Bride's side ${B} · Groom's side ${G}${warn.length?`<br><span class="late">${warn.join(" · ")}</span>`:""}`:"Nothing to add yet";
   $("#bprev").innerHTML=bRows.map((r,i)=>r.skip?"":`<li><span class="bn"><b>${esc(r.n)}</b>${r.label?`<span class="sm mut">${esc(r.label)}</span>`:""}</span><span class="pax">${r.x}</span>
     <span class="sg"><button type="button" data-bo="${i}" data-v="B" class="${r.s==="B"?"on b":""}">Bride</button><button type="button" data-bo="${i}" data-v="G" class="${r.s==="G"?"on g":""}">Groom</button></span>
     ${famSel(r.fam,`data-bof="${i}"`)}<button type="button" class="x" data-bx="${i}" aria-label="Leave out ${esc(r.n)}">×</button></li>`).join("");

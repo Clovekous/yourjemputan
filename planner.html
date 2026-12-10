@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="css/planner.css?v=202612101500" />
+    <link rel="stylesheet" href="css/planner.css?v=202612101600" />
   </head>
   <body>
     <div class="pboot" id="boot" role="status">Opening your planner…</div>
@@ -74,7 +74,7 @@
 </div></section>
 
 <section class="band sec" id="guests"><div class="wrap">
-  <div class="sh"><h2>Guests</h2><label class="sm">Guest limit (pax) <input id="lim" inputmode="numeric" style="width:6em;text-align:right"></label></div>
+  <div class="sh"><h2>Guests</h2><div class="lims"><label class="sm">Guest limit (pax) <input id="lim" inputmode="numeric" style="width:5.5em;text-align:right"></label><label class="sm"><i class="sw" style="background:var(--blush)"></i>Bride's side <input id="limB" inputmode="numeric" style="width:6.5em;text-align:right"></label><label class="sm"><i class="sw" style="background:var(--ol)"></i>Groom's side <input id="limG" inputmode="numeric" style="width:6.5em;text-align:right"></label><span class="sm mut lims__h">Fix one side and the other gets the rest. Leave both blank for no split.</span></div></div>
   <div class="mix" id="mix"></div>
   <form class="add" id="gadd" style="margin:0"><input type="text" id="gn" placeholder="Guest or family name" required><label class="sm" style="display:flex;align-items:center;gap:6px">Pax<input id="gx" type="number" min="1" max="99" value="1" style="width:4.5em"></label><select id="gs" aria-label="Side"><option value="B">Bride's side</option><option value="G">Groom's side</option></select><select id="gf" aria-label="Family" class="famsel"></select><select id="gr" aria-label="RSVP"><option value="yes">Attending</option><option value="maybe">Not replied</option><option value="no">Can't make it</option></select><button>Add guest</button></form>
   <details class="bulk" id="bulk"><summary>Add many at once</summary>
@@ -142,14 +142,14 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-    <script src="js/app.js?v=202612101500"></script>
-    <script src="js/templates.js?v=202612101500"></script>
-    <script src="js/model.js?v=202612101500"></script>
-    <script src="js/plans.js?v=202612101500"></script>
-    <script src="js/firebase-config.js?v=202612101500"></script>
-    <script src="js/auth.js?v=202612101500"></script>
-    <script src="js/storage.js?v=202612101500"></script>
-    <script src="js/repo.js?v=202612101500"></script>
-    <script src="js/planner.js?v=202612101500"></script>
+    <script src="js/app.js?v=202612101600"></script>
+    <script src="js/templates.js?v=202612101600"></script>
+    <script src="js/model.js?v=202612101600"></script>
+    <script src="js/plans.js?v=202612101600"></script>
+    <script src="js/firebase-config.js?v=202612101600"></script>
+    <script src="js/auth.js?v=202612101600"></script>
+    <script src="js/storage.js?v=202612101600"></script>
+    <script src="js/repo.js?v=202612101600"></script>
+    <script src="js/planner.js?v=202612101600"></script>
   </body>
 </html>

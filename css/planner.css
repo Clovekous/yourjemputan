@@ -305,3 +305,14 @@ body.ro select:disabled{appearance:none;-webkit-appearance:none;background-image
 .tbl.picked .tick{background:var(--warn);border-color:var(--warn)}
 .tbl.pickable:hover{background:var(--panel)}
 #pickmode[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* side pax limits */
+.lims{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:flex-end}
+.lims label{display:flex;align-items:center;gap:6px}
+.lims .sw{display:inline-block;width:10px;height:10px;border-radius:3px}
+.lims input.auto::placeholder{color:var(--ink);opacity:.55}
+.lims__h{flex-basis:100%;text-align:right}
+.mixtop .sl{display:block;font-size:13px;margin-top:2px}
+.mixtop .slbar{display:block;height:6px;border-radius:99px;background:var(--panel);margin-top:6px;overflow:hidden;width:min(220px,100%)}
+.mixtop div[style*="right"] .slbar{margin-left:auto}
+.mixtop .slbar i{display:block;height:100%;border-radius:99px}
+@media(max-width:700px){.lims{justify-content:flex-start}.lims__h{text-align:left}}
