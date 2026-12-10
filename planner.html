@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="css/planner.css?v=202612101100" />
+    <link rel="stylesheet" href="css/planner.css?v=202612101300" />
   </head>
   <body>
     <div class="pboot" id="boot" role="status">Opening your planner…</div>
@@ -99,10 +99,17 @@
 
 <section class="band sec" id="seating"><div class="wrap">
   <div class="sh"><h2>Seating arrangement</h2><span class="sm mut" id="seatsum"></span></div>
+  <div class="stool">
+    <div class="stool__l"><b>Seat everyone in one go</b><span class="sm mut">Bride's side goes to the bride's side of the hall, groom's to the groom's, immediate family to the centre. Families sit together, and tables are added when needed.</span></div>
+    <label class="sm stool__cap">Seats per table<input id="tcap" type="number" min="1" max="20" value="10" style="width:4.5em"></label>
+    <button type="button" id="autoseat">Auto-seat guests</button>
+    <button type="button" class="ghost" id="clearseats">Clear all seats</button>
+    <p class="sm" id="seatmsg" role="status"></p>
+  </div>
   <div class="seat">
     <div><div class="floor" id="floor"></div>
       <div class="legend2"><span><i class="sw" style="display:inline-block;background:var(--blush);vertical-align:-1px"></i> Bride's side</span><span><i class="sw" style="display:inline-block;background:var(--ol);vertical-align:-1px"></i> Groom's side</span><span>Tap a table to edit it, or drag a guest onto it</span></div>
-      <div class="add" style="align-items:center"><label class="sm" style="display:flex;align-items:center;gap:6px">Add<input id="tcount" type="number" min="1" max="80" value="1" style="width:4.5em"></label><label class="sm" style="display:flex;align-items:center;gap:6px">tables of<input id="tcap" type="number" min="1" max="20" value="10" style="width:4.5em">seats</label><select id="tside" aria-label="Place in hall"><option value="">Centre</option><option value="B">Bride's side</option><option value="G">Groom's side</option></select><button class="ghost" id="addtbl" type="button">Add tables</button></div></div>
+      <div class="add" style="align-items:center"><label class="sm" style="display:flex;align-items:center;gap:6px">Add<input id="tcount" type="number" min="1" max="80" value="1" style="width:4.5em"></label><span class="sm">tables in</span><select id="tside" aria-label="Place in hall"><option value="">Centre</option><option value="B">Bride's side</option><option value="G">Groom's side</option></select><button class="ghost" id="addtbl" type="button">Add tables</button></div></div>
     <div class="side">
       <div class="card" id="tpanel"></div>
       <div class="card"><h3>Not seated yet <span class="mut" id="ucount"></span></h3>
@@ -135,14 +142,14 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-    <script src="js/app.js?v=202612101100"></script>
-    <script src="js/templates.js?v=202612101100"></script>
-    <script src="js/model.js?v=202612101100"></script>
-    <script src="js/plans.js?v=202612101100"></script>
-    <script src="js/firebase-config.js?v=202612101100"></script>
-    <script src="js/auth.js?v=202612101100"></script>
-    <script src="js/storage.js?v=202612101100"></script>
-    <script src="js/repo.js?v=202612101100"></script>
-    <script src="js/planner.js?v=202612101100"></script>
+    <script src="js/app.js?v=202612101300"></script>
+    <script src="js/templates.js?v=202612101300"></script>
+    <script src="js/model.js?v=202612101300"></script>
+    <script src="js/plans.js?v=202612101300"></script>
+    <script src="js/firebase-config.js?v=202612101300"></script>
+    <script src="js/auth.js?v=202612101300"></script>
+    <script src="js/storage.js?v=202612101300"></script>
+    <script src="js/repo.js?v=202612101300"></script>
+    <script src="js/planner.js?v=202612101300"></script>
   </body>
 </html>

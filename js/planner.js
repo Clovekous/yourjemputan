@@ -157,13 +157,13 @@ function renderSeating(){
   const tb=t=>{const gs=S.guests.filter(g=>g.t===t.id),dots=gs.flatMap(g=>Array.from({length:+g.x||1},(_,k)=>({g,k}))),cap=Math.max(+t.cap||0,dots.length);
     const seats=Array.from({length:cap},(_,i)=>{const d=dots[i];return`<span class="st8 ${d?d.g.s:""}${d&&d.k?" more":""}" style="--a:${i*360/cap-90}deg" title="${d?esc(d.g.n):"Empty seat"}">${d&&!d.k?esc(ini(d.g.n)):""}</span>`}).join("");
     return`<div class="tbl${t.id===sel?" sel":""}" tabindex="0" data-tbl="${t.id}"><div class="disc"><b>${esc(t.n)}</b><small class="${dots.length>t.cap?"late":""}">${dots.length}/${t.cap}</small></div>${seats}</div>`};
-  const zone=(sd,l)=>{const ts=S.tables.filter(t=>(t.sd||"")===sd);return ts.length||sd?`<div class="zone ${sd?"z"+sd:"zC"}"><h3>${l} <span class="mut sm">${ts.length} table${ts.length===1?"":"s"}</span></h3><div class="tg">${ts.map(tb).join("")||`<p class="sm mut">No tables on this side yet.</p>`}</div></div>`:""};
+  const zone=(sd,l)=>{const ts=S.tables.filter(t=>(t.sd||"")===sd);return ts.length||sd?`<div class="zone ${sd?"z"+sd:"zC"}"><header><h3>${l} <span class="mut sm">${ts.length} table${ts.length===1?"":"s"} · ${ts.reduce((a,t)=>a+used(t.id),0)}/${ts.reduce((a,t)=>a+(+t.cap||0),0)} seats</span></h3><button type="button" class="zadd" data-zadd="${sd||"C"}">+ Add table</button></header><div class="tg">${ts.map(tb).join("")||`<p class="sm mut">No tables on this side yet.</p>`}</div></div>`:""};
   $("#floor").innerHTML=`<div class="stage">${STAGE}<p class="sm"><b>Pelamin</b> · ${esc(S.info.names||"Bride & groom")} sit here for the bersanding</p></div>${zone("","Centre, in front of the pelamin")}<div class="zones">${zone("B","Bride's side of the hall")}${zone("G","Groom's side of the hall")}</div>`;
   const t=S.tables.find(x=>x.id===sel);
   $("#tpanel").innerHTML=t?`<div style="display:grid;grid-template-columns:minmax(0,1fr) 5.5em;gap:8px"><label class="sm mut">Table name<input type="text" id="tn" data-t="${t.id}" data-f="n" value="${esc(t.n)}" style="width:100%"></label><label class="sm mut">Seats<input id="tc" type="number" min="1" max="20" data-t="${t.id}" data-f="cap" value="${t.cap}" style="width:100%"></label></div>
     <h3 style="margin-top:14px">Seated here <span class="mut">${used(t.id)}/${t.cap}</span></h3>
     <div class="chips">${S.guests.filter(g=>g.t===t.id).map(g=>`<span class="chip" draggable="true" data-g="${g.id}"><i class="${g.s}"></i>${esc(g.n)}${g.x>1?`<span class="pax">${g.x}</span>`:""}<button class="ghost" data-unseat="${g.id}" aria-label="Remove ${esc(g.n)}">Remove</button></span>`).join("")||`<span class="sm mut">Empty. Seat guests from the list below.</span>`}</div>
-    <div class="add" style="justify-content:space-between;align-items:end"><label class="sm mut" style="display:grid">Place in hall<select id="tsd" data-t="${t.id}" data-f="sd"><option value=""${!t.sd?" selected":""}>Centre</option><option value="B"${t.sd==="B"?" selected":""}>Bride's side</option><option value="G"${t.sd==="G"?" selected":""}>Groom's side</option></select></label><button class="ghost" data-del="tables" data-id="${t.id}">Delete table</button></div>`
+    <div class="add" style="justify-content:space-between;align-items:end"><label class="sm mut" style="display:grid">Place in hall<select id="tsd" data-t="${t.id}" data-f="sd"><option value=""${!t.sd?" selected":""}>Centre</option><option value="B"${t.sd==="B"?" selected":""}>Bride's side</option><option value="G"${t.sd==="G"?" selected":""}>Groom's side</option></select></label><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="ghost" data-tempty="${t.id}" ${used(t.id)?"":"disabled"}>Empty table</button><button class="ghost" data-del="tables" data-id="${t.id}">Delete table</button></span></div>`
     :`<p class="mut sm">Tap a table to edit it.</p>`;
   renderUnseat();
 }
@@ -256,6 +256,8 @@ document.addEventListener("change",e=>{const el=e.target,d=el.dataset,v=el.value
 document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tbl]");if(!b)return;const d=b.dataset;
   if(d.del)return commit(()=>{S[d.del]=S[d.del].filter(o=>o.id!==d.id);if(d.del==="tables"){S.guests.forEach(g=>{if(g.t===d.id)g.t=null});sel=S.tables[0]?.id}});
   if(d.ydel)return commit(()=>{const g=find("gifts",d.ydel);g.items=g.items.filter(i=>i.id!==d.yi)});
+  if(d.zadd)return commit(()=>{const t=newTable(d.zadd==="C"?"":d.zadd);sel=t.id});
+  if(d.tempty)return commit(()=>S.guests.forEach(g=>{if(g.t===d.tempty)g.t=null}));
   if(d.seat)return commit(()=>find("guests",d.seat).t=sel);
   if(d.unseat)return commit(()=>find("guests",d.unseat).t=null);
   if(d.f&&b.closest("#flt")){filt=d.f;return renderTasks()}
@@ -343,7 +345,36 @@ $("#tadd").addEventListener("submit",e=>{e.preventDefault();const t=$("#tt").val
 $("#gadd").addEventListener("submit",e=>{e.preventDefault();const n=$("#gn").value.trim();if(!n)return;commit(()=>S.guests.push({id:nid("g"),n,x:Math.max(1,Math.round(num($("#gx").value))||1),s:$("#gs").value,fam:$("#gf").value,r:$("#gr").value,t:null}));$("#gx").value=1;$("#gn").value=""});
 $("#vadd").addEventListener("submit",e=>{e.preventDefault();const n=$("#vn").value.trim();if(!n)return;commit(()=>S.vendors.push({id:nid("v"),n,c:$("#vc").value,who:"",ph:$("#vp").value.trim(),st:"enquiring",note:""}));$("#vn").value=$("#vp").value=""});
 $("#nadd").addEventListener("submit",e=>{e.preventDefault();const t=$("#nt").value.trim();if(!t)return;commit(()=>S.notes.push({id:nid("n"),tag:$("#ng").value,t,d:today()}));$("#nt").value=""});
-$("#addtbl").addEventListener("click",()=>{const n=Math.max(1,Math.min(80,Math.round(num($("#tcount").value))||1)),cap=Math.max(1,Math.min(20,Math.round(num($("#tcap").value))||10));commit(()=>{for(let i=0;i<n;i++){const t={id:nid("t"),n:"Table "+(S.tables.length+1),cap,sd:$("#tside").value};S.tables.push(t);if(!i)sel=t.id}})});
+const seatCap=()=>Math.max(1,Math.min(20,Math.round(num($("#tcap").value))||10));
+/** Next free "Table N" name, so numbers don't repeat after deleting tables. */
+function newTable(sd,name,cap){let n=S.tables.length+1;const has=x=>S.tables.some(t=>t.n.toLowerCase()===x.toLowerCase());if(!name){while(has("Table "+n))n++;name="Table "+n}const t={id:nid("t"),n:name,cap:cap||seatCap(),sd};S.tables.push(t);return t}
+$("#addtbl").addEventListener("click",()=>{const n=Math.max(1,Math.min(80,Math.round(num($("#tcount").value))||1));commit(()=>{for(let i=0;i<n;i++){const t=newTable($("#tside").value);if(!i)sel=t.id}})});
+/** Seat every unseated guest: own side of the hall first (immediate family in the centre), families together, new tables when full. */
+function autoSeat(){
+  const cap0=seatCap(),wait=S.guests.filter(g=>g.r!=="no"&&!g.t);if(!wait.length)return{seated:0,added:0,pax:0};
+  const load={};S.tables.forEach(t=>load[t.id]=used(t.id));
+  const key=g=>g.s+"|"+g.fam,groups={};wait.forEach(g=>(groups[key(g)]=groups[key(g)]||[]).push(g));
+  const order=Object.values(groups).sort((a,b)=>(b[0].fam==="imm")-(a[0].fam==="imm")||a[0].s.localeCompare(b[0].s)||pax(b)-pax(a));
+  let added=0,seated=0,px=0;
+  for(const grp of order){
+    const g0=grp[0],zones=g0.fam==="imm"?["",g0.s]:[g0.s],count={};
+    const label=(FAM0.some(f=>f[0]===g0.fam)?(g0.s==="B"?"Bride":"Groom")+" · ":"")+famL(g0.fam);
+    for(const g of grp.sort((a,b)=>b.x-a.x)){
+      const inZone=S.tables.filter(t=>zones.includes(t.sd||"")).sort((a,b)=>zones.indexOf(a.sd||"")-zones.indexOf(b.sd||""));
+      const free=t=>t.cap-load[t.id],fits=t=>free(t)>=g.x;
+      const same=t=>S.guests.some(o=>o.t===t.id&&key(o)===key(g));
+      let t=inZone.find(t=>same(t)&&fits(t))||inZone.find(t=>!load[t.id]&&fits(t))||inZone.find(fits);
+      if(!t){const nth=S.tables.filter(x=>x.n.startsWith(label)).length+1;t=newTable(zones[0],`${label} ${nth}`.slice(0,40),Math.max(cap0,g.x));load[t.id]=0;added++}
+      g.t=t.id;load[t.id]+=g.x;seated++;px+=g.x;
+    }
+  }
+  return{seated,added,pax:px};
+}
+let armedSeats=0;
+$("#autoseat").addEventListener("click",()=>{let r;commit(()=>{r=autoSeat()});$("#seatmsg").textContent=r&&r.seated?`Seated ${r.seated} ${r.seated===1?"entry":"entries"} (${r.pax} pax)${r.added?`, added ${r.added} table${r.added===1?"":"s"}`:""}. Undo puts everything back.`:"Everyone coming already has a seat."});
+$("#clearseats").addEventListener("click",e=>{const b=e.currentTarget,n=S.guests.filter(g=>g.t).length;if(!n){$("#seatmsg").textContent="No one is seated yet.";return}
+  if(!armedSeats){armedSeats=setTimeout(()=>{armedSeats=0;b.textContent="Clear all seats"},4000);b.textContent=`Tap again to unseat ${n}`;return}
+  clearTimeout(armedSeats);armedSeats=0;b.textContent="Clear all seats";commit(()=>S.guests.forEach(g=>g.t=null));$("#seatmsg").textContent="All seats cleared. Undo brings them back."});
 $("#undo").addEventListener("click",()=>{if(!hist.length)return;S=JSON.parse(hist.pop());if(!S.tables.some(t=>t.id===sel))sel=S.tables[0]?.id;persist();render()});
 
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;

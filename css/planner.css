@@ -268,8 +268,19 @@ a.btn.ghost{background:transparent;color:var(--ol)}
 #sh-msg:empty{display:none}
 #sh-msg{margin:0;color:var(--ol)}
 /* view-only: show everything, hide every way to change it */
-body.ro button.x,body.ro [data-seat],body.ro [data-unseat],body.ro [data-del],body.ro #fill,body.ro #addtbl,body.ro #clearg,body.ro .bulk,body.ro form.add,body.ro form.bka,body.ro #undo,body.ro label:has(#tcount),body.ro label:has(#tcap),body.ro #tside{display:none!important}
+body.ro .stool,body.ro .zadd,body.ro [data-tempty],body.ro button.x,body.ro [data-seat],body.ro [data-unseat],body.ro [data-del],body.ro #fill,body.ro #addtbl,body.ro #clearg,body.ro .bulk,body.ro form.add,body.ro form.bka,body.ro #undo,body.ro label:has(#tcount),body.ro label:has(#tcap),body.ro #tside{display:none!important}
 body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor;cursor:default}
 body.ro input[type=checkbox]:disabled{opacity:.85}
 @media(max-width:600px){.shp li{grid-template-columns:minmax(0,1fr) auto}.shp li button{grid-column:1/-1;justify-self:start}}
 body.ro select:disabled{appearance:none;-webkit-appearance:none;background-image:none}
+
+/* seating tools */
+.stool{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px 14px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.stool__l{display:grid;gap:2px}
+.stool__cap{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#seatmsg{grid-column:1/-1;margin:0;color:var(--ol)}
+#seatmsg:empty{display:none}
+.zone header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.zone header h3{margin:0}
+.zadd{min-height:36px;padding:4px 12px;font-size:14px;background:transparent;color:var(--ol)}
+@media(max-width:900px){.stool{grid-template-columns:minmax(0,1fr) auto}.stool__l{grid-column:1/-1}}
