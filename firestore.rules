@@ -11,7 +11,8 @@ rules_version = '2';
 //    before its end date, and can only add well-formed RSVPs / wishes.
 //  - Usernames are unique and cannot be changed once chosen.
 //  - A Gold wedding planner is private to its owner and the people they
-//    share it with (view or edit), who must sign in.
+//    share it with (view, edit, or seating only), who must sign in. Seating-only
+//    people read a separate seating copy (plannerSeats) and never the full planner.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -101,13 +102,15 @@ service cloud.firestore {
       function memberDoc() { return /databases/$(database)/documents/planners/$(id)/members/$(request.auth.uid); }
       function isMember() { return signedIn() && exists(memberDoc()); }
       function canEdit() { return isMember() && get(memberDoc()).data.role == 'edit'; }
+      // 'seat' members (seating-only links) may NOT read the full planner: they read plannerSeats/{id}.
+      function canView() { return isMember() && get(memberDoc()).data.role in ['view', 'edit']; }
       function wellFormed() {
         return request.resource.data.keys().hasOnly(['ownerId', 'json', 'updatedAt', 'updatedBy', 'updatedByName', 'rev'])
           && request.resource.data.json is string
           && request.resource.data.json.size() < 900000
           && inv().plan == 'gold';
       }
-      allow read: if (signedIn() && (resource == null || resource.data.ownerId == request.auth.uid)) || isMember() || isAdmin();
+      allow read: if (signedIn() && (resource == null || resource.data.ownerId == request.auth.uid)) || canView() || isAdmin();
       allow create: if signedIn() && wellFormed()
         && request.resource.data.ownerId == request.auth.uid
         && inv().ownerId == request.auth.uid;
@@ -128,10 +131,27 @@ service cloud.firestore {
             && share(request.resource.data.token).role == request.resource.data.role)
           || (plannerOwner() == request.auth.uid
             && resource != null
-            && request.resource.data.role in ['view', 'edit']
+            && request.resource.data.role in ['view', 'edit', 'seat']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])));
         allow delete: if (signedIn() && (request.auth.uid == uid || plannerOwner() == request.auth.uid)) || isAdmin();
       }
+    }
+
+    // ---- Seating-only copy of a planner (tables + guests, no budget/vendors/gifts/notes).
+    //      Written by the owner and editors alongside the planner; read by any member,
+    //      including 'seat' members who cannot read the planner itself.
+    match /plannerSeats/{id} {
+      function pl() { return get(/databases/$(database)/documents/planners/$(id)).data; }
+      function mem() { return /databases/$(database)/documents/planners/$(id)/members/$(request.auth.uid); }
+      function isMem() { return signedIn() && exists(mem()); }
+      allow read: if (signedIn() && resource != null && resource.data.ownerId == request.auth.uid) || isMem() || isAdmin();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'json', 'updatedAt'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 900000
+        && request.resource.data.ownerId == pl().ownerId
+        && (pl().ownerId == request.auth.uid || (isMem() && get(mem()).data.role == 'edit'));
+      allow delete: if owns(resource.data) || isAdmin();
     }
 
     // ---- Planner share links: unguessable tokens, readable one at a time.
@@ -142,7 +162,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['plannerId', 'ownerId', 'ownerName', 'role', 'createdAt'])
         && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.role in ['view', 'edit']
+        && request.resource.data.role in ['view', 'edit', 'seat']
         && get(/databases/$(database)/documents/planners/$(request.resource.data.plannerId)).data.ownerId == request.auth.uid;
       allow update: if false;
       allow delete: if owns(resource.data) || isAdmin();

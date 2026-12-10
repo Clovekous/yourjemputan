@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="css/planner.css?v=202612102100" />
+    <link rel="stylesheet" href="css/planner.css?v=202612102200" />
   </head>
   <body>
     <div class="pboot" id="boot" role="status">Opening your planner…</div>
@@ -108,8 +108,8 @@
   </div>
   <div class="seat">
     <div><div class="pickbar" id="pickbar" role="region" aria-label="Selected tables" hidden></div><div class="floor" id="floor"></div>
-      <div class="legend2"><span><i class="sw" style="display:inline-block;background:var(--blush);vertical-align:-1px"></i> Bride's side</span><span><i class="sw" style="display:inline-block;background:var(--ol);vertical-align:-1px"></i> Groom's side</span><span>Tap a table to edit it, or drag a guest onto it</span></div>
-      <div class="add" style="align-items:center"><label class="sm" style="display:flex;align-items:center;gap:6px">Add<input id="tcount" type="number" min="1" max="80" value="1" style="width:4.5em"></label><span class="sm">tables in</span><select id="tside" aria-label="Place in hall"><option value="">Centre</option><option value="B">Bride's side</option><option value="G">Groom's side</option></select><button class="ghost" id="addtbl" type="button">Add tables</button><button class="ghost" id="pickmode" type="button">Select tables</button></div></div>
+      <div class="legend2"><span><i class="sw" style="display:inline-block;background:var(--blush);vertical-align:-1px"></i> Bride's side</span><span><i class="sw" style="display:inline-block;background:var(--ol);vertical-align:-1px"></i> Groom's side</span><span class="edonly">Tap a table to edit it, or drag a guest onto it</span><span class="roonly">Tap a table to see who sits there</span></div>
+      <div class="add edonly" style="align-items:center"><label class="sm" style="display:flex;align-items:center;gap:6px">Add<input id="tcount" type="number" min="1" max="80" value="1" style="width:4.5em"></label><span class="sm">tables in</span><select id="tside" aria-label="Place in hall"><option value="">Centre</option><option value="B">Bride's side</option><option value="G">Groom's side</option></select><button class="ghost" id="addtbl" type="button">Add tables</button><button class="ghost" id="pickmode" type="button">Select tables</button></div></div>
     <div class="side">
       <div class="card" id="tpanel"></div>
       <div class="card"><h3>Not seated yet <span class="mut" id="ucount"></span></h3>
@@ -126,7 +126,7 @@
   <div class="notes" id="notes"></div>
 </div></section>
 <p class="foot" id="samplenote" hidden>Names, prices and dates here are sample entries.</p>
-<p class="foot">Your planner is private to your account. Guests never see it.</p>
+<p class="foot edonly">Your planner is private to your account. Guests never see it.</p><p class="foot roonly">Shared with you by the couple. Only people they invite can open it.</p>
     </div>
     <dialog class="share" id="share" aria-labelledby="sh-t">
       <div class="share__in">
@@ -142,14 +142,14 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-    <script src="js/app.js?v=202612102100"></script>
-    <script src="js/templates.js?v=202612102100"></script>
-    <script src="js/model.js?v=202612102100"></script>
-    <script src="js/plans.js?v=202612102100"></script>
-    <script src="js/firebase-config.js?v=202612102100"></script>
-    <script src="js/auth.js?v=202612102100"></script>
-    <script src="js/storage.js?v=202612102100"></script>
-    <script src="js/repo.js?v=202612102100"></script>
-    <script src="js/planner.js?v=202612102100"></script>
+    <script src="js/app.js?v=202612102200"></script>
+    <script src="js/templates.js?v=202612102200"></script>
+    <script src="js/model.js?v=202612102200"></script>
+    <script src="js/plans.js?v=202612102200"></script>
+    <script src="js/firebase-config.js?v=202612102200"></script>
+    <script src="js/auth.js?v=202612102200"></script>
+    <script src="js/storage.js?v=202612102200"></script>
+    <script src="js/repo.js?v=202612102200"></script>
+    <script src="js/planner.js?v=202612102200"></script>
   </body>
 </html>

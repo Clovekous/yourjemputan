@@ -50,18 +50,26 @@ let S=null;
 const bump=()=>{for(const m of JSON.stringify(S).matchAll(/"id":"[a-z](\d+)"/g))if(+m[1]>=uid)uid=+m[1]+1};
 const norm=()=>{S.famx=S.famx||[];S.cur=S.cur||"B$";S.gifts=S.gifts||[];S.gifts.forEach(g=>g.items=g.items||[]);S.tables.forEach(t=>{t.sd=t.sd||"";delete t.head});S.limit=S.limit||600;S.slim=S.slim||{};S.vendors=S.vendors||[];S.guests.forEach(g=>{g.x=Math.max(1,+g.x||1);g.fam=g.fam||"other"})};
 let dirty=false,hist=[],sel=null,filt="all",shown=100,armed=0,saveT=0,pid=null,demo=false,role="owner",ownerId=null,lastRev="",shareBy="";
-const canWrite=()=>!demo&&role!=="view";const F={q:"",s:"",f:"",r:"",t:""};
+const RO=()=>role==="view"||role==="seat";const canWrite=()=>!demo&&!RO();const F={q:"",s:"",f:"",r:"",t:""};
 /** Standard family groups plus the couple's own (e.g. "Pulaie", "Manggis" from an imported sheet). */
 const FAMS=()=>FAM0.concat((S&&S.famx)||[]);
 const famOpts=(sel,all)=>(all?`<option value="">All families</option>`:"")+FAMS().map(([k,l])=>`<option value="${esc(k)}"${k===sel?" selected":""}>${esc(l)}</option>`).join("");
 function fillFamSels(){document.querySelectorAll(".famsel").forEach(e=>{const v=e.value||"father";e.innerHTML=famOpts(v)});["ff","uf"].forEach(i=>{const e=$("#"+i),v=e.value;e.innerHTML=famOpts(v,true)})}
 function setStatus(t,bad){const e=$("#st");e.textContent=t;e.classList.toggle("late",!!bad)}
 function persist(){if(demo)return;dirty=true;clearTimeout(saveT);setStatus("Saving…");saveT=setTimeout(saveNow,1200)}
-async function saveNow(){if(demo||!pid||role==="view")return;clearTimeout(saveT);lastRev=Math.random().toString(36).slice(2,10);
+async function saveNow(){if(demo||!pid||RO())return;clearTimeout(saveT);lastRev=Math.random().toString(36).slice(2,10);
   const res=await SK.Repo.savePlanner(pid,S,{ownerId,rev:lastRev}).catch(e=>({ok:false,error:e}));
-  if(res&&res.ok){dirty=false;setStatus("All changes saved")}
+  if(res&&res.ok){dirty=false;setStatus("All changes saved");saveSeat().catch(()=>{})}
   else if(res&&res.error&&String(res.error.code||"").includes("permission")){setStatus(role==="edit"?"You no longer have edit access":"Couldn't save",true)}
   else{setStatus("Couldn't save. Trying again…",true);saveT=setTimeout(saveNow,8000)}}
+/* Seating-only copy: just what the hall plan needs, for people with a "seating only" link.
+   It lives in its own document so those people never receive the budget, vendors, gifts or notes. */
+const seatJSON=()=>JSON.stringify({v:2,info:S.info,tables:S.tables,guests:S.guests.map(({id,n,s,fam,x,r,t})=>({id,n,s,fam,x,r,t})),famx:S.famx,limit:S.limit,slim:S.slim});
+const seatState=x=>Object.assign({v:2,cur:"B$",budget:0,items:[],tasks:[],vendors:[],gifts:[],notes:[],tables:[],guests:[]},x,{items:[],tasks:[],vendors:[],gifts:[],notes:[]});
+let lastSeat="";
+async function saveSeat(force){if(demo||!pid||RO()||SK.Repo.mode!=="cloud"||!SK.Repo.saveSeating)return;const j=seatJSON();if(!force&&j===lastSeat)return;
+  const r=await SK.Repo.saveSeating(pid,j,{ownerId});if(r&&r.ok)lastSeat=j;else if(force)throw (r&&r.error)||new Error("Couldn't save the seating copy")}
+function remoteSeat(d){try{const x=JSON.parse(d.json);if(!x)return;S=seatState(x);norm();if(!S.tables.some(t=>t.id===sel))sel=S.tables[0]?.id;render();setStatus("Seating plan · up to date")}catch(e){}}
 /** Someone else saved: take their version unless this person has unsaved edits (theirs win on the next save). */
 function remote(d){if(!d||d.rev===lastRev||dirty)return;try{const x=JSON.parse(d.json);if(!x||x.v!==2)return;S=x;bump();norm();if(!S.tables.some(t=>t.id===sel))sel=S.tables[0]?.id;render();
   if(d.updatedBy!==(SK.Auth.user&&SK.Auth.user.uid))setStatus(`Updated by ${d.updatedByName||"someone"}`)}catch(e){}}
@@ -234,7 +242,7 @@ function renderNotes(){
 }
 function renderSave(){$("#undo").disabled=!hist.length}
 /** Viewers: every field read-only, except searching and filtering. */
-function lockRO(){if(role!=="view")return;document.querySelectorAll("#app input,#app select,#app textarea").forEach(e=>{if(!e.classList.contains("keep"))e.disabled=true});document.querySelectorAll("#app [draggable]").forEach(e=>e.draggable=false)}
+function lockRO(){if(!RO())return;document.querySelectorAll("#app input,#app select,#app textarea").forEach(e=>{if(!e.classList.contains("keep"))e.disabled=true});document.querySelectorAll("#app [draggable]").forEach(e=>e.draggable=false)}
 /* ---------- Sharing (owner) ---------- */
 let shares=[],members=[];
 const shareUrl=t=>location.href.split(/[?#]/)[0]+"?s="+encodeURIComponent(t);
@@ -243,14 +251,14 @@ function renderShare(){
   const row=(rl,l,d)=>{const t=shares.find(x=>x.role===rl);return`<div class="shr"><div><b>${l}</b><span class="sm mut">${d}</span></div>
     ${t?`<div class="shl"><input readonly class="keep" value="${esc(shareUrl(t.token))}" id="shu-${rl}" aria-label="${l} link"><button type="button" data-sh="copy" data-t="${esc(t.token)}" data-r="${rl}">Copy</button><button type="button" class="ghost" data-sh="off" data-t="${esc(t.token)}">Turn off</button></div>`
       :`<div class="shl"><button type="button" class="ghost" data-sh="make" data-r="${rl}">Create link</button></div>`}</div>`};
-  $("#sh-links").innerHTML=row("view","Can view","They see everything but can't change it.")+row("edit","Can edit","They can change anything, like you.");
+  $("#sh-links").innerHTML=row("view","Can view","They see everything but can't change it.")+row("edit","Can edit","They can change anything, like you.")+row("seat","Seating only","They see the hall plan and who sits where, and can't change it. No budget, vendors, gifts, checklist or remarks.");
   $("#sh-people").innerHTML=members.length?members.map(m=>`<li><span><b>${esc(m.name||m.email||"Someone")}</b><span class="sm mut">${esc(m.email||"")}</span></span>
-    <select data-mrole="${esc(m.uid)}" aria-label="Access for ${esc(m.name||m.email)}"><option value="view"${m.role==="view"?" selected":""}>Can view</option><option value="edit"${m.role==="edit"?" selected":""}>Can edit</option></select>
+    <select data-mrole="${esc(m.uid)}" aria-label="Access for ${esc(m.name||m.email)}"><option value="view"${m.role==="view"?" selected":""}>Can view</option><option value="edit"${m.role==="edit"?" selected":""}>Can edit</option><option value="seat"${m.role==="seat"?" selected":""}>Seating only</option></select>
     <button type="button" class="ghost" data-mrm="${esc(m.uid)}">Remove</button></li>`).join(""):`<li class="mut sm">No one yet. Send a link above.</li>`;
 }
 async function shareAct(e){const b=e.target.closest("button[data-sh],button[data-mrm]");if(!b)return;const d=b.dataset,R=SK.Repo;b.disabled=true;$("#sh-msg").textContent="";
   try{
-    if(d.sh==="make"){if(dirty||!S)await saveNow();const t=await R.createPlannerShare(pid,d.r);shares.push({token:t,role:d.r})}
+    if(d.sh==="make"){if(dirty||!S)await saveNow();if(d.r==="seat")await saveSeat(true);const t=await R.createPlannerShare(pid,d.r);shares.push({token:t,role:d.r})}
     else if(d.sh==="off"){await R.deletePlannerShare(d.t);shares=shares.filter(x=>x.token!==d.t);$("#sh-msg").textContent="Link turned off. People who already joined keep access until you remove them."}
     else if(d.sh==="copy"){const u=shareUrl(d.t);try{await navigator.clipboard.writeText(u);$("#sh-msg").textContent="Link copied."}catch(_){const i=$("#shu-"+d.r);i.select();$("#sh-msg").textContent="Select the link and copy it."}}
     else if(d.mrm){await R.removePlannerMember(pid,d.mrm);members=members.filter(m=>m.uid!==d.mrm)}
@@ -302,7 +310,7 @@ document.addEventListener("input",e=>{if(e.target.matches?.("textarea.grow"))gro
 function moveItem(id,to){const from=S.items.findIndex(i=>i.id===id);if(from<0||to===from||to===from+1||to<0||to>S.items.length)return;
   commit(()=>{const [it]=S.items.splice(from,1);S.items.splice(to>from?to-1:to,0,it)})}
 let bDrag=null;
-document.addEventListener("pointerdown",e=>{const h=e.target.closest?.(".bh");if(!h||role==="view")return;e.preventDefault();try{h.setPointerCapture(e.pointerId)}catch(_){}
+document.addEventListener("pointerdown",e=>{const h=e.target.closest?.(".bh");if(!h||RO())return;e.preventDefault();try{h.setPointerCapture(e.pointerId)}catch(_){}
   bDrag={id:h.dataset.bh,row:h.closest("tr"),to:null};bDrag.row.classList.add("dragging");document.body.classList.add("bdrag")});
 document.addEventListener("pointermove",e=>{if(!bDrag)return;const rows=[...document.querySelectorAll("#btab tbody tr")];rows.forEach(r=>r.classList.remove("dropb","dropa"));
   let to=rows.length;for(let k=0;k<rows.length;k++){const b=rows[k].getBoundingClientRect();if(e.clientY<b.top+b.height/2){to=k;break}}
@@ -310,7 +318,7 @@ document.addEventListener("pointermove",e=>{if(!bDrag)return;const rows=[...docu
   const sc=document.scrollingElement,m=60;if(e.clientY<m)sc.scrollTop-=12;else if(e.clientY>innerHeight-m)sc.scrollTop+=12});
 const endDrag=()=>{if(!bDrag)return;const d=bDrag;bDrag=null;document.body.classList.remove("bdrag");document.querySelectorAll("#btab tr").forEach(r=>r.classList.remove("dragging","dropb","dropa"));if(d.to!=null)moveItem(d.id,d.to)};
 document.addEventListener("pointerup",endDrag);document.addEventListener("pointercancel",()=>{if(bDrag)bDrag.to=null;endDrag()});
-document.addEventListener("keydown",e=>{const h=e.target.closest?.(".bh");if(!h||role==="view"||!["ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();
+document.addEventListener("keydown",e=>{const h=e.target.closest?.(".bh");if(!h||RO()||!["ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();
   const id=h.dataset.bh,i=S.items.findIndex(x=>x.id===id);moveItem(id,e.key==="ArrowUp"?i-1:i+2);$(`[data-bh="${id}"]`)?.focus()});
 let growT=0;addEventListener("resize",()=>{clearTimeout(growT);growT=setTimeout(()=>growAll(document),150)});document.fonts?.ready.then(()=>growAll(document));
 document.addEventListener("keydown",e=>{if(e.target.matches?.("textarea.grow")&&e.key==="Enter"){e.preventDefault();e.target.blur();return}});
@@ -458,13 +466,14 @@ function gate(kind,p,err){
     error:["The planner couldn't load","Check your connection and try again."],
     shared:["Sign in to open this planner","Someone shared their wedding planner with you. Sign in with Google to open it."],
     revoked:["This link no longer works","The owner may have turned it off or removed your access. Ask them for a new link."],
-    nolocal:["Sharing works on the live site","Open this link on the YourJemputan website."]}[kind];
+    nolocal:["Sharing works on the live site","Open this link on the YourJemputan website."],
+    seatwait:["The seating plan isn't ready yet","Ask the couple to open their planner once, then open this link again."]}[kind];
   $("#gate-t").textContent=G[0];$("#gate-p").textContent=G[1]+(err?` (${String(err.code||err.message||err).slice(0,120)})`:"");
   const b=[];
   if(kind==="signin"||kind==="shared")b.push(`<button type="button" id="gate-signin">Sign in with Google</button>`);
   if(kind==="locked")b.push(`<a class="btn" href="studio.html?id=${encodeURIComponent(p.id)}">Upgrade in the studio</a>`);
   if(kind==="error")b.push(`<button type="button" onclick="location.reload()">Try again</button>`);
-  if(kind==="shared"||kind==="revoked"||kind==="nolocal"){$("#gate-b").innerHTML=b.join("");$("#gate").hidden=false;$("#boot").remove();const si=$("#gate-signin");if(si)si.addEventListener("click",async()=>{try{await SK.Auth.signIn();location.reload()}catch(e){$("#gate-p").textContent=SK.Auth.message(e)}});return}
+  if(kind==="shared"||kind==="revoked"||kind==="nolocal"||kind==="seatwait"){$("#gate-b").innerHTML=b.join("");$("#gate").hidden=false;$("#boot").remove();const si=$("#gate-signin");if(si)si.addEventListener("click",async()=>{try{await SK.Auth.signIn();location.reload()}catch(e){$("#gate-p").textContent=SK.Auth.message(e)}});return}
   if(kind==="none"||kind==="missing")b.push(`<a class="btn" href="studio.html">Open the studio</a>`);
   b.push(`<a class="btn ghost" href="planner.html?demo=1">See a sample planner</a>`);
   $("#gate-b").innerHTML=b.join("");
@@ -474,10 +483,10 @@ function gate(kind,p,err){
 function start(){
   sel=S.tables[0]?.id;
   if(demo){$("#demo").hidden=false;$("#samplenote").hidden=false;$("#to-studio").href="index.html#packages";$("#to-studio").textContent="See packages"}
-  else if(role!=="owner"){$("#to-studio").hidden=true;$("#ptag").textContent=`Shared by ${shareBy||"the couple"} · ${role==="edit"?"you can edit":"view only"}`;document.body.classList.toggle("ro",role==="view");setStatus(role==="view"?"View only":"All changes saved")}
+  else if(role!=="owner"){$("#to-studio").hidden=true;$("#ptag").textContent=`Shared by ${shareBy||"the couple"} · ${role==="edit"?"you can edit":role==="seat"?"seating plan only":"view only"}`;document.body.classList.toggle("ro",RO());document.body.classList.toggle("seatonly",role==="seat");setStatus(role==="seat"?"Seating plan · view only":RO()?"View only":"All changes saved")}
   else{$("#to-studio").href="studio.html?id="+encodeURIComponent(pid);setStatus("All changes saved");if(SK.Repo.mode==="cloud"){$("#share-btn").hidden=false;$("#share-btn2").hidden=false}}
-  if(!demo&&SK.Repo.mode==="cloud"){try{SK.Repo.watchPlanner(pid,remote)}catch(e){console.error(e)}}
-  document.title=(S.info.names?S.info.names+" · ":"")+"Wedding planner · YourJemputan";
+  if(!demo&&SK.Repo.mode==="cloud"){try{role==="seat"?SK.Repo.watchSeating(pid,remoteSeat):SK.Repo.watchPlanner(pid,remote)}catch(e){console.error(e)}}
+  document.title=(S.info.names?S.info.names+" · ":"")+(role==="seat"?"Seating plan":"Wedding planner")+" · YourJemputan";
   $("#app").hidden=false;render();$("#boot").remove();
 }
 async function boot(){
@@ -494,10 +503,15 @@ async function boot(){
     if(!sh)return gate("revoked");
     pid=sh.plannerId;shareBy=sh.ownerName||"";
     if(sh.ownerId===Auth.user.uid){location.replace("planner.html?id="+encodeURIComponent(pid));return}
-    try{await Repo.joinPlanner(pid,tok,sh.role)}catch(e){console.error(e);return gate("revoked")}
+    // keep the access the owner last set (they may have changed it since this link was made)
+    let r=await Repo.myPlannerRole(pid);
+    if(!r){try{await Repo.joinPlanner(pid,tok,sh.role)}catch(e){console.error(e);return gate("revoked")}r=sh.role}
+    role=r;
+    if(role==="seat"){let sd=null;try{sd=await Repo.getSeating(pid)}catch(e){console.error(e);return gate("revoked")}
+      if(!sd.exists||!sd.state)return gate("seatwait");
+      ownerId=sd.ownerId;S=seatState(sd.state);bump();norm();return start()}
     let doc=null;try{doc=await Repo.plannerDoc(pid)}catch(e){console.error(e);return gate("revoked")}
-    if(!doc.exists||!doc.state)return gate("revoked");
-    role=sh.role;ownerId=doc.ownerId;S=doc.state.v===2?doc.state:expand(doc.state);bump();norm();
+    if(!doc.exists||!doc.state)return gate("revoked");ownerId=doc.ownerId;S=doc.state.v===2?doc.state:expand(doc.state);bump();norm();
     return start();
   }
   pid=q.get("id")||Repo.getLastId();

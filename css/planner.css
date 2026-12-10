@@ -365,3 +365,6 @@ body.bdrag,body.bdrag *{cursor:grabbing!important;user-select:none}
 .dn .c{place-content:unset;grid-template-columns:minmax(0,1fr);align-content:center;padding:22%}
 .dn .c b{font-size:clamp(22px,2.6vw,30px);white-space:nowrap}
 .dn .c span,.dn .c small,.dn .c #dsub{font-size:12.5px;line-height:1.3;margin-top:4px}
+/* seating-only share: only the header and the hall plan */
+body.seatonly section[aria-label="Overview"],body.seatonly .nav,body.seatonly #budget,body.seatonly #checklist,body.seatonly #vendors,body.seatonly #gifts,body.seatonly #guests,body.seatonly #remarks,body.seatonly #samplenote{display:none!important}
+.roonly{display:none}body.ro .roonly{display:revert}body.ro .edonly{display:none!important}

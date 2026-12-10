@@ -136,6 +136,7 @@
   const prevCol = () => db().collection('previews');
   const plCol = () => db().collection('planners');
   const shCol = () => db().collection('plannerShares');
+  const seCol = () => db().collection('plannerSeats');
   /** Long random token for draft-preview links (not guessable, not the invitation id). */
   function previewToken() {
     const a = new Uint8Array(18);
@@ -232,6 +233,7 @@
       }
     },
     async remove(id) {
+      seCol().doc(id).delete().catch(() => {});
       db().collection('planners').doc(id).delete().catch(() => {});
       shCol()
         .where('ownerId', '==', uid())
@@ -415,6 +417,38 @@
           () => {}
         );
     },
+    /** Seating-only copy (tables + guests) for people with a seating-only link. */
+    async saveSeating(id, json, { ownerId } = {}) {
+      try {
+        await seCol().doc(id).set({ ownerId: ownerId || uid(), json, updatedAt: fsv().serverTimestamp() });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, error: e };
+      }
+    },
+    async getSeating(id) {
+      const d = await seCol().doc(id).get();
+      if (!d.exists) return { exists: false };
+      const x = d.data();
+      return { exists: true, ownerId: x.ownerId, state: JSON.parse(x.json || 'null') };
+    },
+    watchSeating(id, cb) {
+      return seCol()
+        .doc(id)
+        .onSnapshot(
+          (d) => d.exists && cb(d.data()),
+          () => {}
+        );
+    },
+    /** This person's current role on a shared planner (as the owner last set it), or null. */
+    async myPlannerRole(id) {
+      try {
+        const d = await plCol().doc(id).collection('members').doc(uid()).get();
+        return d.exists ? d.data().role || null : null;
+      } catch (e) {
+        return null;
+      }
+    },
     async listPlannerShares(id) {
       const q = await shCol().where('ownerId', '==', uid()).where('plannerId', '==', id).get();
       return q.docs.map((d) => Object.assign({ token: d.id }, d.data()));
@@ -534,7 +568,7 @@
   };
   [
     'list', 'get', 'create', 'save', 'remove', 'duplicate', 'publish', 'unpublish', 'getLastId', 'setLastId',
-    'getPublished', 'getDraft', 'sharePreview', 'stopPreview', 'getPreview', 'addEntry', 'approvedWishes', 'getSettings', 'getPlanner', 'savePlanner', 'plannerDoc', 'watchPlanner', 'listPlannerShares', 'createPlannerShare', 'deletePlannerShare', 'getPlannerShare', 'joinPlanner', 'listPlannerMembers', 'setPlannerMemberRole', 'removePlannerMember', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
+    'getPublished', 'getDraft', 'sharePreview', 'stopPreview', 'getPreview', 'addEntry', 'approvedWishes', 'getSettings', 'getPlanner', 'savePlanner', 'plannerDoc', 'watchPlanner', 'listPlannerShares', 'createPlannerShare', 'deletePlannerShare', 'getPlannerShare', 'joinPlanner', 'saveSeating', 'getSeating', 'watchSeating', 'myPlannerRole', 'listPlannerMembers', 'setPlannerMemberRole', 'removePlannerMember', 'adminList', 'adminActivate', 'adminSetExpiry', 'adminDeactivate', 'adminSaveSettings', 'adminRemove',
   ].forEach((k) => {
     SK.Repo[k] = (...args) => {
       const b = SK.Repo.backend;
