@@ -306,7 +306,7 @@ function parseBulk(){
 }
 function renderBulk(){
   if(!$("#bprev"))return;
-  document.querySelectorAll("#bseg button").forEach(b=>b.classList.toggle("on",b.dataset.bside===bSide));
+  document.querySelectorAll("#bseg button").forEach(b=>{const on=b.dataset.bside===bSide;b.classList.toggle("on",on);b.classList.toggle(b.dataset.bside==="B"?"b":"g",on);b.setAttribute("aria-pressed",String(on))});
   bRows=parseBulk();const live=bRows.filter(r=>!r.skip);
   const labels=[...new Set(bRows.filter(r=>r.label).map(r=>r.label.toLowerCase()))];
   const famSel=(v,attr)=>`<select ${attr} aria-label="Family">${v.startsWith("new:")?`<option value="${esc(v)}" selected>${esc(v.slice(4))} (new group)</option>`:""}${famOpts(v)}</select>`;
