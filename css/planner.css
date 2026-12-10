@@ -268,7 +268,7 @@ a.btn.ghost{background:transparent;color:var(--ol)}
 #sh-msg:empty{display:none}
 #sh-msg{margin:0;color:var(--ol)}
 /* view-only: show everything, hide every way to change it */
-body.ro .stool,body.ro .zadd,body.ro [data-tempty],body.ro button.x,body.ro [data-seat],body.ro [data-unseat],body.ro [data-del],body.ro #fill,body.ro #addtbl,body.ro #clearg,body.ro .bulk,body.ro form.add,body.ro form.bka,body.ro #undo,body.ro label:has(#tcount),body.ro label:has(#tcap),body.ro #tside{display:none!important}
+body.ro .stool,body.ro .zadd,body.ro [data-tempty],body.ro button.x,body.ro [data-seat],body.ro [data-unseat],body.ro [data-del],body.ro #fill,body.ro #addtbl,body.ro #clearg,body.ro .bulk,body.ro form.add,body.ro form.bka,body.ro #undo,body.ro label:has(#tcount),body.ro label:has(#tcap),body.ro #tside,body.ro #pickmode,body.ro #pickbar{display:none!important}
 body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor;cursor:default}
 body.ro input[type=checkbox]:disabled{opacity:.85}
 @media(max-width:600px){.shp li{grid-template-columns:minmax(0,1fr) auto}.shp li button{grid-column:1/-1;justify-self:start}}
@@ -292,3 +292,16 @@ body.ro select:disabled{appearance:none;-webkit-appearance:none;background-image
 .tg .disc b{font-size:13px}
 .tg .disc small{font-size:12px}
 .tg .st8{width:24px;height:24px;margin:-12px;font-size:10px;transform:rotate(var(--a)) translate(56px) rotate(calc(var(--a) * -1))}
+/* select several tables to delete */
+.pickbar{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;background:var(--ink);color:#fff;border-radius:14px;padding:10px 12px 10px 16px;margin-bottom:10px;box-shadow:0 6px 20px rgba(31,27,22,.18)}
+.pickbar .mut{color:#d9d0c1}
+.pk__b{display:flex;flex-wrap:wrap;gap:6px}
+.pickbar button.ghost{color:#fff;border-color:rgba(255,255,255,.4);background:transparent}
+.pickbar button.ghost:disabled{opacity:.45}
+.pickbar .warnb{background:var(--warn);color:#fff;border:1px solid var(--warn)}
+.pickbar .warnb:disabled{opacity:.45}
+.tbl .tick{position:absolute;top:8px;left:8px;z-index:2;width:22px;height:22px;border-radius:6px;border:2px solid var(--mut);background:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;line-height:1}
+.tbl.picked{background:var(--blushbg);box-shadow:inset 0 0 0 2px var(--warn)}
+.tbl.picked .tick{background:var(--warn);border-color:var(--warn)}
+.tbl.pickable:hover{background:var(--panel)}
+#pickmode[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}

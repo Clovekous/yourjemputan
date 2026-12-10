@@ -156,8 +156,9 @@ function renderSeating(){
   $("#seatsum").textContent=`${S.tables.length} tables · ${S.tables.reduce((s,t)=>s+(+t.cap||0),0)} seats · ${pax(coming)} pax coming`;
   const tb=t=>{const gs=S.guests.filter(g=>g.t===t.id),dots=gs.flatMap(g=>Array.from({length:+g.x||1},(_,k)=>({g,k}))),cap=Math.max(+t.cap||0,dots.length);
     const seats=Array.from({length:cap},(_,i)=>{const d=dots[i];return`<span class="st8 ${d?d.g.s:""}${d&&d.k?" more":""}" style="--a:${i*360/cap-90}deg" title="${d?esc(d.g.n):"Empty seat"}">${d&&!d.k?esc(ini(d.g.n)):""}</span>`}).join("");
-    return`<div class="tbl${t.id===sel?" sel":""}" tabindex="0" data-tbl="${t.id}"><div class="disc"><b>${esc(t.n)}</b><small class="${dots.length>t.cap?"late":""}">${dots.length}/${t.cap}</small></div>${seats}</div>`};
-  const zone=(sd,l)=>{const ts=S.tables.filter(t=>(t.sd||"")===sd);return ts.length||sd?`<div class="zone ${sd?"z"+sd:"zC"}"><header><h3>${l} <span class="mut sm">${ts.length} table${ts.length===1?"":"s"} · ${ts.reduce((a,t)=>a+used(t.id),0)}/${ts.reduce((a,t)=>a+(+t.cap||0),0)} seats</span></h3><span class="zbtns">${ts.some(t=>GENERIC.test(t.n))?`<button type="button" class="zadd" data-zren="${sd||"C"}" title="Rename Table/Bride/Groom/Centre N tables in order">Renumber</button>`:""}<button type="button" class="zadd" data-zadd="${sd||"C"}">+ Add table</button></span></header><div class="tg">${ts.map(tb).join("")||`<p class="sm mut">No tables on this side yet.</p>`}</div></div>`:""};
+    return`<div class="tbl${pick?(pick.has(t.id)?" picked":" pickable"):t.id===sel?" sel":""}" tabindex="0" data-tbl="${t.id}"${pick?` role="checkbox" aria-checked="${pick.has(t.id)}"`:""}>${pick?`<span class="tick" aria-hidden="true">${pick.has(t.id)?"✓":""}</span>`:""}<div class="disc"><b>${esc(t.n)}</b><small class="${dots.length>t.cap?"late":""}">${dots.length}/${t.cap}</small></div>${seats}</div>`};
+  const zone=(sd,l)=>{const ts=S.tables.filter(t=>(t.sd||"")===sd);return ts.length||sd?`<div class="zone ${sd?"z"+sd:"zC"}"><header><h3>${l} <span class="mut sm">${ts.length} table${ts.length===1?"":"s"} · ${ts.reduce((a,t)=>a+used(t.id),0)}/${ts.reduce((a,t)=>a+(+t.cap||0),0)} seats</span></h3><span class="zbtns">${pick?(ts.length?`<button type="button" class="zadd" data-pall="${sd||"C"}">${ts.every(t=>pick.has(t.id))?"Unselect all":"Select all"}</button>`:""):`${ts.some(t=>GENERIC.test(t.n))?`<button type="button" class="zadd" data-zren="${sd||"C"}" title="Rename Table/Bride/Groom/Centre N tables in order">Renumber</button>`:""}<button type="button" class="zadd" data-zadd="${sd||"C"}">+ Add table</button>`}</span></header><div class="tg">${ts.map(tb).join("")||`<p class="sm mut">No tables on this side yet.</p>`}</div></div>`:""};
+  renderPick();
   $("#floor").innerHTML=`<div class="stage">${STAGE}<p class="sm"><b>Pelamin</b> · ${esc(S.info.names||"Bride & groom")} sit here for the bersanding</p></div>${zone("","Centre, in front of the pelamin")}<div class="zones">${zone("B","Bride's side of the hall")}${zone("G","Groom's side of the hall")}</div>`;
   const t=S.tables.find(x=>x.id===sel);
   $("#tpanel").innerHTML=t?`<div style="display:grid;grid-template-columns:minmax(0,1fr) 5.5em;gap:8px"><label class="sm mut">Table name<input type="text" id="tn" data-t="${t.id}" data-f="n" value="${esc(t.n)}" style="width:100%"></label><label class="sm mut">Seats<input id="tc" type="number" min="1" max="20" data-t="${t.id}" data-f="cap" value="${t.cap}" style="width:100%"></label></div>
@@ -166,6 +167,12 @@ function renderSeating(){
     <div class="add" style="justify-content:space-between;align-items:end"><label class="sm mut" style="display:grid">Place in hall<select id="tsd" data-t="${t.id}" data-f="sd"><option value=""${!t.sd?" selected":""}>Centre</option><option value="B"${t.sd==="B"?" selected":""}>Bride's side</option><option value="G"${t.sd==="G"?" selected":""}>Groom's side</option></select></label><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="ghost" data-tempty="${t.id}" ${used(t.id)?"":"disabled"}>Empty table</button><button class="ghost" data-del="tables" data-id="${t.id}">Delete table</button></span></div>`
     :`<p class="mut sm">Tap a table to edit it.</p>`;
   renderUnseat();
+}
+function renderPick(){const bar=$("#pickbar"),pb=$("#pickmode");if(pick)for(const id of[...pick])if(!S.tables.some(t=>t.id===id))pick.delete(id);
+  pb.textContent=pick?"Done selecting":"Select tables";pb.setAttribute("aria-pressed",!!pick);bar.hidden=!pick;if(!pick)return;
+  const n=pick.size,seated=S.guests.filter(g=>g.t&&pick.has(g.t)),empty=S.tables.filter(t=>!used(t.id)).length;
+  bar.innerHTML=`<span class="pk__l"><b>${n} table${n===1?"":"s"} selected</b>${seated.length?` <span class="sm mut">· ${pax(seated)} pax seated at them</span>`:n?` <span class="sm mut">· all empty</span>`:` <span class="sm mut">· tap tables to select</span>`}</span>
+    <span class="pk__b"><button type="button" class="ghost" data-pk="all">${n===S.tables.length&&n?"Unselect all":"Select all"}</button><button type="button" class="ghost" data-pk="empty" ${empty?"":"disabled"}>Select empty (${empty})</button><button type="button" class="warnb" id="pickdel" ${n?"":"disabled"}>Delete ${n||""} table${n===1?"":"s"}</button><button type="button" class="ghost" data-pk="done">Done</button></span>`;
 }
 function unseatList(){const q=$("#uq").value.toLowerCase(),s=$("#us").value,f=$("#uf").value;return S.guests.filter(g=>g.r!=="no"&&!g.t&&(!q||g.n.toLowerCase().includes(q))&&(!s||g.s===s)&&(!f||g.fam===f))}
 function renderUnseat(){
@@ -263,6 +270,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tbl
   if(d.seat)return commit(()=>find("guests",d.seat).t=sel);
   if(d.unseat)return commit(()=>find("guests",d.unseat).t=null);
   if(d.f&&b.closest("#flt")){filt=d.f;return renderTasks()}
+  if(d.pall)return(()=>{const sd=d.pall==="C"?"":d.pall,ts=S.tables.filter(t=>(t.sd||"")===sd),on=ts.every(t=>pick.has(t.id));ts.forEach(t=>on?pick.delete(t.id):pick.add(t.id));renderSeating()})();
+  if(d.pk){if(d.pk==="done")pick=null;else if(d.pk==="all"){const on=pick.size===S.tables.length;pick=new Set(on?[]:S.tables.map(t=>t.id))}else if(d.pk==="empty")pick=new Set(S.tables.filter(t=>!used(t.id)).map(t=>t.id));return renderSeating()}
+  if(d.tbl&&pick){pick.has(d.tbl)?pick.delete(d.tbl):pick.add(d.tbl);return renderSeating()}
   if(d.tbl){sel=d.tbl;renderSeating();if(innerWidth<900)$("#tpanel").scrollIntoView({behavior:"smooth",block:"nearest"})}
 });
 document.addEventListener("keydown",e=>{const t=e.target.closest?.("[data-tbl]");if(t&&(e.key==="Enter"||e.key===" ")&&e.target===t){e.preventDefault();t.click()}});
@@ -374,11 +384,16 @@ function autoSeat(){
   }
   return{seated,added,pax:px};
 }
-let armedSeats=0;
+let armedSeats=0,pick=null,armedPick=0;
 $("#autoseat").addEventListener("click",()=>{let r;commit(()=>{r=autoSeat()});$("#seatmsg").textContent=r&&r.seated?`Seated ${r.seated} ${r.seated===1?"entry":"entries"} (${r.pax} pax)${r.added?`, added ${r.added} table${r.added===1?"":"s"}`:""}. Undo puts everything back.`:"Everyone coming already has a seat."});
 $("#clearseats").addEventListener("click",e=>{const b=e.currentTarget,n=S.guests.filter(g=>g.t).length;if(!n){$("#seatmsg").textContent="No one is seated yet.";return}
   if(!armedSeats){armedSeats=setTimeout(()=>{armedSeats=0;b.textContent="Clear all seats"},4000);b.textContent=`Tap again to unseat ${n}`;return}
   clearTimeout(armedSeats);armedSeats=0;b.textContent="Clear all seats";commit(()=>S.guests.forEach(g=>g.t=null));$("#seatmsg").textContent="All seats cleared. Undo brings them back."});
+$("#pickmode").addEventListener("click",()=>{pick=pick?null:new Set();renderSeating()});
+document.addEventListener("click",e=>{const b=e.target.closest("#pickdel");if(!b||!pick||!pick.size)return;const n=pick.size,seated=S.guests.filter(g=>g.t&&pick.has(g.t));
+  if(seated.length&&!armedPick){armedPick=setTimeout(()=>{armedPick=0;renderPick()},4000);b.textContent=`Tap again: ${pax(seated)} pax lose their seat`;return}
+  clearTimeout(armedPick);armedPick=0;const ids=new Set(pick);commit(()=>{S.tables=S.tables.filter(t=>!ids.has(t.id));S.guests.forEach(g=>{if(g.t&&ids.has(g.t))g.t=null});if(ids.has(sel))sel=S.tables[0]?.id});
+  pick=new Set();renderSeating();$("#seatmsg").textContent=`Deleted ${n} table${n===1?"":"s"}${seated.length?`, ${pax(seated)} pax moved back to not seated`:""}. Undo brings them back.`});
 $("#undo").addEventListener("click",()=>{if(!hist.length)return;S=JSON.parse(hist.pop());if(!S.tables.some(t=>t.id===sel))sel=S.tables[0]?.id;persist();render()});
 
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
