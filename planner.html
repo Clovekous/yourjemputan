@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="css/planner.css?v=202612091900" />
+    <link rel="stylesheet" href="css/planner.css?v=202612101000" />
   </head>
   <body>
     <div class="pboot" id="boot" role="status">Opening your planner…</div>
@@ -77,10 +77,20 @@
   <div class="sh"><h2>Guests</h2><label class="sm">Guest limit (pax) <input id="lim" inputmode="numeric" style="width:6em;text-align:right"></label></div>
   <div class="mix" id="mix"></div>
   <form class="add" id="gadd" style="margin:0"><input type="text" id="gn" placeholder="Guest or family name" required><label class="sm" style="display:flex;align-items:center;gap:6px">Pax<input id="gx" type="number" min="1" max="99" value="1" style="width:4.5em"></label><select id="gs" aria-label="Side"><option value="B">Bride's side</option><option value="G">Groom's side</option></select><select id="gf" aria-label="Family" class="famsel"></select><select id="gr" aria-label="RSVP"><option value="yes">Attending</option><option value="maybe">Not replied</option><option value="no">Can't make it</option></select><button>Add guest</button></form>
-  <details class="bulk"><summary>Add many at once</summary>
-    <p class="sm mut" style="margin:0 0 8px">One guest or family per line. End a line with a number for pax, for example: Pak Long Rahim sekeluarga, 5</p>
-    <textarea id="bt" rows="6" aria-label="Guest lines"></textarea>
-    <div class="add"><select id="bs" aria-label="Side"><option value="B">Bride's side</option><option value="G">Groom's side</option></select><select id="bf" aria-label="Family" class="famsel"></select><select id="br" aria-label="RSVP"><option value="maybe">Not replied</option><option value="yes">Attending</option></select><button type="button" id="bulkgo">Add these guests</button><span class="sm mut" id="bmsg" style="align-self:center"></span></div>
+  <details class="bulk" id="bulk"><summary>Add many at once</summary>
+    <div class="bk2">
+      <div class="bk2__in">
+        <div class="add" style="margin:0 0 8px;align-items:center"><span class="sm">Default side</span><span class="sg" id="bseg"><button type="button" data-bside="B" class="on b">Bride's side</button><button type="button" data-bside="G">Groom's side</button></span><select id="bf" aria-label="Default family" class="famsel"></select><select id="br" aria-label="RSVP"><option value="maybe">Not replied</option><option value="yes">Attending</option></select></div>
+        <textarea id="bt" rows="10" aria-label="Guests to add" placeholder="Paste names, one per line, or copy the Name, Side and Pax columns from Excel or Google Sheets.&#10;&#10;Pak Long Rahim sekeluarga, 5&#10;Mak Ngah Siti&#10;&#10;Groom – mother's side:&#10;Mak Andak Rosnah, 6"></textarea>
+        <p class="sm mut" style="margin:6px 0 0">Add a number after a name for pax. A line like <b>Groom:</b> or <b>Bride – father's side:</b> switches the side for the names under it. <label class="bfile">Or choose a CSV file<input type="file" id="bfile" accept=".csv,.tsv,.txt,text/csv,text/plain"></label></p>
+      </div>
+      <div class="bk2__out">
+        <div id="bmap"></div>
+        <div class="bhd"><b id="bsum"></b><span class="sg"><button type="button" data-ball="B">All bride</button><button type="button" data-ball="G">All groom</button></span></div>
+        <ul class="bprev" id="bprev"></ul>
+        <div class="add" style="align-items:center"><button type="button" id="bulkgo" disabled>Add guests</button><span class="sm" id="bmsg" role="status"></span></div>
+      </div>
+    </div>
   </details>
   <div class="add" style="margin:6px 0 10px"><input type="search" id="gq" placeholder="Search guests" style="flex:1 1 180px"><select id="fs" aria-label="Filter side"><option value="">Both sides</option><option value="B">Bride's side</option><option value="G">Groom's side</option></select><select id="ff" aria-label="Filter family"></select><select id="fr" aria-label="Filter RSVP"><option value="">Any RSVP</option><option value="yes">Attending</option><option value="maybe">Not replied</option><option value="no">Can't make it</option></select><select id="ft" aria-label="Filter table"></select></div>
   <div class="gl"><table><thead><tr><th>Name</th><th>Pax</th><th>Side</th><th>Family</th><th>RSVP</th><th>Table</th><th></th></tr></thead><tbody id="gtab"></tbody></table></div>
@@ -125,14 +135,14 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-    <script src="js/app.js?v=202612091900"></script>
-    <script src="js/templates.js?v=202612091900"></script>
-    <script src="js/model.js?v=202612091900"></script>
-    <script src="js/plans.js?v=202612091900"></script>
-    <script src="js/firebase-config.js?v=202612091900"></script>
-    <script src="js/auth.js?v=202612091900"></script>
-    <script src="js/storage.js?v=202612091900"></script>
-    <script src="js/repo.js?v=202612091900"></script>
-    <script src="js/planner.js?v=202612091900"></script>
+    <script src="js/app.js?v=202612101000"></script>
+    <script src="js/templates.js?v=202612101000"></script>
+    <script src="js/model.js?v=202612101000"></script>
+    <script src="js/plans.js?v=202612101000"></script>
+    <script src="js/firebase-config.js?v=202612101000"></script>
+    <script src="js/auth.js?v=202612101000"></script>
+    <script src="js/storage.js?v=202612101000"></script>
+    <script src="js/repo.js?v=202612101000"></script>
+    <script src="js/planner.js?v=202612101000"></script>
   </body>
 </html>

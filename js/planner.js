@@ -19,7 +19,7 @@ ${[150,190,230,270,300,330,370,410,450].map((x,i)=>`<circle cx="${x}" cy="${i%2?
 <rect x="80" y="126" width="440" height="22" rx="4" fill="var(--ol)"/><rect x="80" y="126" width="440" height="4" fill="#fff" opacity=".25"/><rect x="170" y="148" width="260" height="12" rx="3" fill="var(--sage)"/>
 <g fill="#f6efe2" stroke="#c9a76a" stroke-width="2"><path d="M238 126V82Q238 66 258 66Q278 66 278 82V126Z"/><path d="M322 126V82Q322 66 342 66Q362 66 362 82V126Z"/></g>
 <rect x="232" y="108" width="52" height="12" rx="4" fill="var(--blush)"/><rect x="316" y="108" width="52" height="12" rx="4" fill="var(--ol)"/></svg>`;
-const FAM=[["imm","Immediate family"],["father","Father's side"],["mother","Mother's side"],["friends","Friends"],["work","Work"],["neigh","Neighbours"],["other","Other"]];
+const FAM0=[["imm","Immediate family"],["father","Father's side"],["mother","Mother's side"],["friends","Friends"],["work","Work"],["neigh","Neighbours"],["other","Other"]];
 const TAGS=[["Vendor","#5f7f7a"],["Family","#e29a90"],["Payment","#d9b77e"],["Idea","#9b8bb4"],["Other","#a39e93"]];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -48,11 +48,13 @@ function expand(r){
 }
 let S=null;
 const bump=()=>{for(const m of JSON.stringify(S).matchAll(/"id":"[a-z](\d+)"/g))if(+m[1]>=uid)uid=+m[1]+1};
-const norm=()=>{S.cur=S.cur||"B$";S.gifts=S.gifts||[];S.gifts.forEach(g=>g.items=g.items||[]);S.tables.forEach(t=>{t.sd=t.sd||"";delete t.head});S.limit=S.limit||600;S.vendors=S.vendors||[];S.guests.forEach(g=>{g.x=Math.max(1,+g.x||1);g.fam=g.fam||"other"})};
+const norm=()=>{S.famx=S.famx||[];S.cur=S.cur||"B$";S.gifts=S.gifts||[];S.gifts.forEach(g=>g.items=g.items||[]);S.tables.forEach(t=>{t.sd=t.sd||"";delete t.head});S.limit=S.limit||600;S.vendors=S.vendors||[];S.guests.forEach(g=>{g.x=Math.max(1,+g.x||1);g.fam=g.fam||"other"})};
 let dirty=false,hist=[],sel=null,filt="all",shown=100,armed=0,saveT=0,pid=null,demo=false,role="owner",ownerId=null,lastRev="",shareBy="";
 const canWrite=()=>!demo&&role!=="view";const F={q:"",s:"",f:"",r:"",t:""};
-document.querySelectorAll(".famsel").forEach(e=>e.innerHTML=FAM.map(([k,l])=>`<option value="${k}">${l}</option>`).join(""));
-$("#ff").innerHTML=`<option value="">All families</option>`+FAM.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("#uf").innerHTML=`<option value="">All families</option>`+FAM.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("#gf").value="father";$("#bf").value="father";
+/** Standard family groups plus the couple's own (e.g. "Pulaie", "Manggis" from an imported sheet). */
+const FAMS=()=>FAM0.concat((S&&S.famx)||[]);
+const famOpts=(sel,all)=>(all?`<option value="">All families</option>`:"")+FAMS().map(([k,l])=>`<option value="${esc(k)}"${k===sel?" selected":""}>${esc(l)}</option>`).join("");
+function fillFamSels(){document.querySelectorAll(".famsel").forEach(e=>{const v=e.value||"father";e.innerHTML=famOpts(v)});["ff","uf"].forEach(i=>{const e=$("#"+i),v=e.value;e.innerHTML=famOpts(v,true)})}
 function setStatus(t,bad){const e=$("#st");e.textContent=t;e.classList.toggle("late",!!bad)}
 function persist(){if(demo)return;dirty=true;clearTimeout(saveT);setStatus("Saving…");saveT=setTimeout(saveNow,1200)}
 async function saveNow(){if(demo||!pid||role==="view")return;clearTimeout(saveT);lastRev=Math.random().toString(36).slice(2,10);
@@ -117,7 +119,7 @@ function renderTasks(){
 }
 const ini=n=>n.replace(/\(.*?\)/g,"").split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)&&!/^(Mak|Pak|Kak|Abang|Adik|En\.|Puan|Cik|Tok|Uncle|Cikgu|Jiran|Ustaz|Long|Ngah|Uda|Su|Teh|Lang|Andak|sekeluarga|isteri|suami|family|dan)$/i.test(w)).map(w=>w[0]).join("").slice(0,2).toUpperCase()||n[0].toUpperCase();
 const pax=gs=>gs.reduce((s,g)=>s+(+g.x||1),0);
-const famL=k=>(FAM.find(f=>f[0]===k)||FAM[6])[1];
+const famL=k=>(FAMS().find(f=>f[0]===k)||FAM0[6])[1];
 const used=id=>pax(S.guests.filter(g=>g.t===id));
 const GST=[["buy","To buy"],["bought","Bought"],["ready","Decorated"]];
 const tray=(st,n)=>`<svg class="tray ${st}" viewBox="0 0 44 32" role="img" aria-label="${esc(n)}"><title>${esc(n)}</title><ellipse cx="22" cy="27" rx="20" ry="4.5" class="tb"/><path d="M7 26Q7 7 22 7Q37 7 37 26Z" class="td"/><circle cx="22" cy="5" r="2.6" class="tk"/></svg>`;
@@ -140,8 +142,8 @@ function renderGifts(){
 function renderMix(){
   if(document.activeElement!==$("#lim"))$("#lim").value=S.limit;
   const inv=S.guests.filter(g=>g.r!=="no"),B=pax(inv.filter(g=>g.s==="B")),G=pax(inv.filter(g=>g.s==="G")),all=B+G;
-  const cell=(s,k)=>pax(inv.filter(g=>g.s===s&&g.fam===k));const mx=Math.max(1,...FAM.flatMap(([k])=>[cell("B",k),cell("G",k)]));
-  const col=(s,l,c)=>`<div><h3>${l}</h3>${FAM.map(([k,fl])=>{const v=cell(s,k);return`<div class="fr"><span>${fl}</span><div class="bar"><i style="width:${v/mx*100}%;background:${c}"></i></div><span class="num">${v}</span></div>`}).join("")}</div>`;
+  const cell=(s,k)=>pax(inv.filter(g=>g.s===s&&g.fam===k));const std=k=>FAM0.some(f=>f[0]===k);const mx=Math.max(1,...FAMS().flatMap(([k])=>[cell("B",k),cell("G",k)]));
+  const col=(s,l,c)=>`<div><h3>${l}</h3>${FAMS().map(([k,fl])=>{const v=cell(s,k);if(!v&&!std(k))return"";return`<div class="fr"><span>${esc(fl)}</span><div class="bar"><i style="width:${v/mx*100}%;background:${c}"></i></div><span class="num">${v}</span></div>`}).join("")}</div>`;
   const yes=pax(S.guests.filter(g=>g.r==="yes")),may=pax(S.guests.filter(g=>g.r==="maybe")),no=pax(S.guests.filter(g=>g.r==="no")),L=Math.max(S.limit,all)||1;
   $("#mix").innerHTML=`<div><div class="mixtop"><div><b>${B}</b>Bride's side</div><div style="text-align:right"><b>${G}</b>Groom's side</div></div>
    <div class="split">${all?`<i style="flex:${B};background:var(--blush)"></i><i style="flex:${G};background:var(--ol)"></i>`:""}</div>
@@ -180,7 +182,7 @@ function renderGuests(){
   $("#gtab").innerHTML=rows.map(g=>`<tr><td><input type="text" id="g-${g.id}-n" data-g2="${g.id}" data-f="n" value="${esc(g.n)}" aria-label="Name"></td>
    <td><input class="n" type="number" min="1" max="99" id="g-${g.id}-x" data-g2="${g.id}" data-f="x" value="${+g.x||1}" aria-label="Pax" style="width:4.2em"></td>
    <td><select id="g-${g.id}-s" data-g2="${g.id}" data-f="s" aria-label="Side"><option value="B"${g.s==="B"?" selected":""}>Bride</option><option value="G"${g.s==="G"?" selected":""}>Groom</option></select></td>
-   <td><select id="g-${g.id}-fam" data-g2="${g.id}" data-f="fam" aria-label="Family">${FAM.map(([k,l])=>`<option value="${k}"${g.fam===k?" selected":""}>${l}</option>`).join("")}</select></td>
+   <td><select id="g-${g.id}-fam" data-g2="${g.id}" data-f="fam" aria-label="Family">${famOpts(g.fam)}</select></td>
    <td><select id="g-${g.id}-r" data-g2="${g.id}" data-f="r" aria-label="RSVP" class="${g.r==="no"?"late":""}">${Object.entries(rs).map(([k,v])=>`<option value="${k}"${g.r===k?" selected":""}>${v}</option>`).join("")}</select></td>
    <td><select id="g-${g.id}-t" data-g2="${g.id}" data-f="t" aria-label="Table"><option value="">Not seated</option>${g.t?tops.replace(`value="${g.t}"`,`value="${g.t}" selected`):tops}</select></td><td><button class="x" data-del="guests" data-id="${g.id}" aria-label="Delete guest">×</button></td></tr>`).join("")||`<tr><td colspan="7" class="mut sm">${S.guests.length?"No guests match.":"No guests yet. Add them above, or paste a list with Add many at once."}</td></tr>`;
   $("#gshow").textContent=`Showing ${rows.length} of ${ls.length} entries (${pax(ls)} pax)`;
@@ -230,7 +232,7 @@ async function shareAct(e){const b=e.target.closest("button[data-sh],button[data
   b.disabled=false;renderShare()}
 async function roleAct(e){const el=e.target.closest("[data-mrole]");if(!el)return;try{await SK.Repo.setPlannerMemberRole(pid,el.dataset.mrole,el.value);const m=members.find(x=>x.uid===el.dataset.mrole);if(m)m.role=el.value;$("#sh-msg").textContent="Access updated."}catch(err){$("#sh-msg").textContent="Couldn't change access.";renderShare()}}
 
-function render(){const f=document.activeElement?.id;renderHead();renderOverview();renderBudget();renderTasks();renderVendors();renderGifts();renderMix();renderSeating();renderGuests();renderNotes();renderSave();lockRO();if(f&&document.getElementById(f)&&document.activeElement!==document.getElementById(f))document.getElementById(f).focus()}
+function render(){const f=document.activeElement?.id;renderHead();renderOverview();renderBudget();renderTasks();renderVendors();renderGifts();renderMix();renderSeating();renderGuests();renderNotes();renderSave();fillFamSels();renderBulk();lockRO();if(f&&document.getElementById(f)&&document.activeElement!==document.getElementById(f))document.getElementById(f).focus()}
 
 const find=(k,id)=>S[k].find(o=>o.id===id);
 document.addEventListener("change",e=>{const el=e.target,d=el.dataset,v=el.value;
@@ -271,7 +273,71 @@ document.addEventListener("submit",e=>{const y=e.target.closest("[data-ybasket]"
 $("#more").addEventListener("click",()=>{shown+=100;renderGuests()});
 $("#clearg").addEventListener("click",e=>{const b=e.currentTarget;if(!armed){armed=setTimeout(()=>{armed=0;b.textContent="Remove all guests"},4000);b.textContent=`Tap again to remove all ${S.guests.length}`;return}clearTimeout(armed);armed=0;b.textContent="Remove all guests";commit(()=>S.guests=[])});
 $("#fill").addEventListener("click",()=>{const t=S.tables.find(x=>x.id===sel);if(!t)return;commit(()=>{let free=t.cap-used(t.id);for(const g of unseatList()){if(free<=0)break;if(g.x<=free){g.t=t.id;free-=g.x}}})});
-$("#bulkgo").addEventListener("click",()=>{const ls=$("#bt").value.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[,\s]+(\d{1,2})\s*(pax|orang)?$/i);return{id:nid("g"),n:m?m[1].replace(/[,\s]+$/,""):l,x:m?Math.max(1,+m[2]):1,s:$("#bs").value,fam:$("#bf").value,r:$("#br").value,t:null}}).filter(g=>g.n);if(!ls.length)return;commit(()=>S.guests.push(...ls));$("#bt").value="";$("#bmsg").textContent=`Added ${ls.length} entries (${pax(ls)} pax)`});
+/* ---------- Add many at once: paste names or rows from Excel / Google Sheets ---------- */
+let bSide="B",bOv={},bMap={},bRows=[];
+const FAMWORDS=[[/immediate|parents|ibu ?bapa|mak ?ayah|ibu & ayah/,"imm"],[/father|ayah|bapa|abah/,"father"],[/mother|\bibu\b|\bmak\b|\bmama\b/,"mother"],[/friend|kawan|rakan/,"friends"],[/work|kerja|office|pejabat|colleague/,"work"],[/neighbo|jiran/,"neigh"],[/\bother|lain/,"other"]];
+const famWord=t=>{for(const[re,k]of FAMWORDS)if(re.test(t))return k;return""};
+const sideWord=t=>/bride|perempuan|\bpp\b|isteri/.test(t)?"B":/groom|lelaki|\bpl\b|suami/.test(t)?"G":"";
+function splitRow(l){if(l.includes("\t"))return l.split("\t");if(/^".*"|,/.test(l)&&l.split(",").length>2){const out=[];let cur="",q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===","&&!q){out.push(cur);cur="";continue}cur+=ch}out.push(cur);return out}return[l]}
+/** Text → rows {n,x,s,fam,label}. Headings like "Groom – mother's side:" switch the side/family for the lines under them. */
+function parseBulk(){
+  let side=bSide,fam=$("#bf").value||"father";const rows=[];
+  for(const raw of $("#bt").value.split(/\r?\n/)){
+    const cells=splitRow(raw).map(c=>c.trim());
+    if(!cells.some(Boolean))continue;
+    if(cells.length===1){
+      const l=cells[0],h=l.match(/^(.{2,60}):\s*$/);
+      if(h){const t=h[1].toLowerCase(),sd=sideWord(t),f=famWord(t);if(sd||f){if(sd&&sd!==side){side=sd;fam=$("#bf").value||"father"}if(f)fam=f;continue}}
+      const m=l.match(/^(.*?)[,\s]+(\d{1,2})\s*(pax|orang)?$/i);
+      const n=(m?m[1]:l).replace(/^\s*(?:[-•*]|\d+[.)])\s+/,"").replace(/[,\s]+$/,"");
+      if(n)rows.push({n,x:m?Math.max(1,+m[2]):1,s:side,fam,label:""});continue;
+    }
+    // a spreadsheet row: name, then any of group label / pax / RSVP
+    if(cells.length>2&&/^\d+$/.test(cells[0]))cells.shift(); // copied with row numbers
+    const n=cells[0];if(!n||/^(name|nama|guest)s?$/i.test(n))continue;
+    let x=1,label="";for(const c of cells.slice(1)){if(!c)continue;if(/^\d{1,3}$/.test(c))x=Math.max(1,+c);else if(!label)label=c}
+    const t=label.toLowerCase(),sd=sideWord(t);
+    rows.push({n,x,s:sd||side,fam:famWord(t)||fam,label:sd?"":label});
+  }
+  // groups from the sheet's side column: one choice per group
+  for(const r of rows)if(r.label){const k=r.label.toLowerCase();if(!bMap[k])bMap[k]={label:r.label,s:bSide,fam:"new"};const g=bMap[k];r.s=g.s;r.fam=g.fam==="new"?"new:"+g.label:g.fam}
+  rows.forEach((r,i)=>{const o=bOv[r.n.toLowerCase()+"|"+i];if(o)Object.assign(r,o)});
+  return rows;
+}
+function renderBulk(){
+  if(!$("#bprev"))return;
+  document.querySelectorAll("#bseg button").forEach(b=>b.classList.toggle("on",b.dataset.bside===bSide));
+  bRows=parseBulk();const live=bRows.filter(r=>!r.skip);
+  const labels=[...new Set(bRows.filter(r=>r.label).map(r=>r.label.toLowerCase()))];
+  const famSel=(v,attr)=>`<select ${attr} aria-label="Family">${v.startsWith("new:")?`<option value="${esc(v)}" selected>${esc(v.slice(4))} (new group)</option>`:""}${famOpts(v)}</select>`;
+  $("#bmap").innerHTML=labels.length?`<h3>Groups in your list</h3><p class="sm mut">Choose which side each group belongs to. Its name is kept as a family group.</p>`+labels.map(k=>{const g=bMap[k],rs=bRows.filter(r=>r.label&&r.label.toLowerCase()===k&&!r.skip);
+    return`<div class="bmr"><span><b>${esc(g.label)}</b><span class="sm mut">${rs.length} ${rs.length===1?"row":"rows"} · ${pax(rs)} pax</span></span><span class="sg"><button type="button" data-gm="${esc(k)}" data-v="B" class="${g.s==="B"?"on b":""}">Bride</button><button type="button" data-gm="${esc(k)}" data-v="G" class="${g.s==="G"?"on g":""}">Groom</button></span>${famSel(g.fam==="new"?"new:"+g.label:g.fam,`data-gmf="${esc(k)}"`)}</div>`}).join(""):"";
+  const B=pax(live.filter(r=>r.s==="B")),G=pax(live.filter(r=>r.s==="G"));
+  $("#bsum").textContent=live.length?`${live.length} entries · ${pax(live)} pax · Bride's side ${B} · Groom's side ${G}`:"Nothing to add yet";
+  $("#bprev").innerHTML=bRows.map((r,i)=>r.skip?"":`<li><span class="bn"><b>${esc(r.n)}</b>${r.label?`<span class="sm mut">${esc(r.label)}</span>`:""}</span><span class="pax">${r.x}</span>
+    <span class="sg"><button type="button" data-bo="${i}" data-v="B" class="${r.s==="B"?"on b":""}">Bride</button><button type="button" data-bo="${i}" data-v="G" class="${r.s==="G"?"on g":""}">Groom</button></span>
+    ${famSel(r.fam,`data-bof="${i}"`)}<button type="button" class="x" data-bx="${i}" aria-label="Leave out ${esc(r.n)}">×</button></li>`).join("");
+  $("#bulkgo").disabled=!live.length;$("#bulkgo").textContent=live.length?`Add ${live.length} ${live.length===1?"entry":"entries"} (${pax(live)} pax)`:"Add guests";
+}
+const ovKey=i=>bRows[i].n.toLowerCase()+"|"+i;
+$("#bt").addEventListener("input",()=>{bOv={};renderBulk()});
+$("#bulk").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.bside){bSide=d.bside;Object.values(bMap).forEach(g=>g.s=bSide);bOv={}}
+  else if(d.gm){bMap[d.gm].s=d.v;for(const k in bOv)delete bOv[k].s}
+  else if(d.bo!=null){const k=ovKey(+d.bo);bOv[k]=Object.assign(bOv[k]||{},{s:d.v})}
+  else if(d.bx!=null){const k=ovKey(+d.bx);bOv[k]=Object.assign(bOv[k]||{},{skip:true})}
+  else if(d.ball){bRows.forEach((r,i)=>{const k=ovKey(i);bOv[k]=Object.assign(bOv[k]||{},{s:d.ball})})}
+  else return;renderBulk()});
+$("#bulk").addEventListener("change",e=>{const el=e.target,d=el.dataset;
+  if(el.id==="bf"){bOv={};}
+  else if(d.gmf){bMap[d.gmf].fam=el.value.startsWith("new:")?"new":el.value}
+  else if(d.bof!=null){const k=ovKey(+d.bof);bOv[k]=Object.assign(bOv[k]||{},{fam:el.value})}
+  else if(el.id==="bfile"){const f=el.files&&el.files[0];if(!f)return;f.text().then(t=>{$("#bt").value=t;bOv={};renderBulk()});el.value="";return}
+  else return;renderBulk()});
+$("#bulkgo").addEventListener("click",()=>{const live=bRows.filter(r=>!r.skip);if(!live.length)return;
+  commit(()=>{const keyFor=v=>{if(!v.startsWith("new:"))return v;const l=v.slice(4).trim().slice(0,40),ex=FAMS().find(f=>f[1].toLowerCase()===l.toLowerCase());if(ex)return ex[0];const k=nid("f");S.famx.push([k,l]);return k};
+    S.guests.push(...live.map(r=>({id:nid("g"),n:r.n.slice(0,80),x:r.x,s:r.s,fam:keyFor(r.fam),r:$("#br").value,t:null})))});
+  $("#bt").value="";bOv={};bMap={};$("#bmsg").textContent=`Added ${live.length} entries (${pax(live)} pax).`;renderBulk()});
 $("#badd").addEventListener("submit",e=>{e.preventDefault();const n=$("#bn").value.trim();if(!n)return;commit(()=>S.items.push({id:nid("b"),n,c:$("#bc").value,e:num($("#be").value),a:0,p:0}));$("#bn").value=$("#be").value=""});
 $("#tadd").addEventListener("submit",e=>{e.preventDefault();const t=$("#tt").value.trim();if(!t)return;commit(()=>S.tasks.push({id:nid("k"),ph:+$("#tp").value,t,d:$("#td").value,done:false}));$("#tt").value=""});
 $("#gadd").addEventListener("submit",e=>{e.preventDefault();const n=$("#gn").value.trim();if(!n)return;commit(()=>S.guests.push({id:nid("g"),n,x:Math.max(1,Math.round(num($("#gx").value))||1),s:$("#gs").value,fam:$("#gf").value,r:$("#gr").value,t:null}));$("#gx").value=1;$("#gn").value=""});
