@@ -99,6 +99,13 @@ function renderOverview(){
 // what an item will cost: the actual price once known, else the estimate
 const price=i=>(+i.a||0)>0?+i.a:(+i.e||0);
 function balCell(i){const pr=price(i),p=+i.p||0;if(!pr&&!p)return"";if(p>pr)return`<span class="late">Overpaid ${rm(p-pr)}</span>`;if(p===pr)return`<span class="paid">Settled</span>`;return rm(pr-p)}
+// vendor picker for a budget item: same-category vendors first, then the rest, then "new vendor"
+function vendOpts(i){const cur=i.vd&&find("vendors",i.vd)?i.vd:"",o=v=>`<option value="${v.id}"${v.id===cur?" selected":""}>${esc(v.n)}</option>`;
+  const same=S.vendors.filter(v=>v.c===i.c),rest=S.vendors.filter(v=>v.c!==i.c);
+  return`<option value=""${cur?"":" selected"}>No vendor</option>${same.length?`<optgroup label="${esc((CATS.find(c=>c[0]===i.c)||CATS[7])[1])}">${same.map(o).join("")}</optgroup>`:""}${rest.length?`<optgroup label="${same.length?"Other vendors":"Vendors"}">${rest.map(o).join("")}</optgroup>`:""}<option value="+new">+ New vendor…</option>`}
+// textareas that grow to fit their text, so names and notes are never cut off
+const grow=t=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"};
+const growAll=r=>r.querySelectorAll("textarea.grow").forEach(grow);
 function renderBudget(){
   $("#cur").value=S.cur;if(document.activeElement!==$("#bud"))$("#bud").value=S.budget.toLocaleString("en-MY");
   const opts=c=>CATS.map(([k,l])=>`<option value="${k}"${k===c?" selected":""}>${l}</option>`).join("");
@@ -106,14 +113,15 @@ function renderBudget(){
   const max=Math.max(1,...CATS.map(([k])=>S.items.filter(i=>i.c===k).reduce((s,i)=>s+Math.max(i.e,i.a||0),0)));
   $("#cats").innerHTML=CATS.map(([k,l])=>{const it=S.items.filter(i=>i.c===k);const p=it.reduce((s,i)=>s+(+i.p||0),0),a=it.reduce((s,i)=>s+(+i.a||0),0),e=it.reduce((s,i)=>s+(i.a>0?0:+i.e||0),0);
     if(!it.length)return"";return`<div class="cat"><div class="row"><span>${l}</span><span class="num">${rm(a+e)}</span></div><div class="bar"><i style="width:${p/max*100}%;background:var(--ol)"></i><i style="width:${Math.max(a-p,0)/max*100}%;background:var(--sage)"></i><i style="width:${e/max*100}%;background:var(--line)"></i></div></div>`}).join("");
-  $("#btab tbody").innerHTML=S.items.map(i=>`<tr><td><input type="text" id="b-${i.id}-n" data-b="${i.id}" data-f="n" value="${esc(i.n)}" aria-label="Item"></td><td><select id="b-${i.id}-c" data-b="${i.id}" data-f="c" aria-label="Category">${opts(i.c)}</select></td><td><select class="bside ${i.s||"both"}" id="b-${i.id}-s" data-b="${i.id}" data-f="s" aria-label="Side">${[["","Both"],["B","Bride"],["G","Groom"]].map(([k,l])=>`<option value="${k}"${(i.s||"")===k?" selected":""}>${l}</option>`).join("")}</select></td>
+  $("#btab tbody").innerHTML=S.items.map(i=>`<tr><td class="bn"><textarea rows="1" class="grow" id="b-${i.id}-n" data-b="${i.id}" data-f="n" aria-label="Item">${esc(i.n)}</textarea></td><td class="bcv"><select id="b-${i.id}-c" data-b="${i.id}" data-f="c" aria-label="Category">${opts(i.c)}</select><select class="bvend${i.vd&&find("vendors",i.vd)?"":" none"}" id="b-${i.id}-vd" data-b="${i.id}" data-f="vd" aria-label="Vendor for ${esc(i.n)}">${vendOpts(i)}</select></td><td><select class="bside ${i.s||"both"}" id="b-${i.id}-s" data-b="${i.id}" data-f="s" aria-label="Side">${[["","Both"],["B","Bride"],["G","Groom"]].map(([k,l])=>`<option value="${k}"${(i.s||"")===k?" selected":""}>${l}</option>`).join("")}</select></td>
    ${["e","a","p"].map(f=>`<td><input class="n" inputmode="numeric" id="b-${i.id}-${f}" data-b="${i.id}" data-f="${f}" value="${i[f]?(+i[f]).toLocaleString("en-MY"):""}" aria-label="${f}"></td>`).join("")}
-   <td class="num bal">${balCell(i)}</td><td><input type="text" class="bnote" id="b-${i.id}-note" data-b="${i.id}" data-f="note" value="${esc(i.note||"")}" title="${esc(i.note||"")}" placeholder="Add a note" aria-label="Notes for ${esc(i.n)}"></td>
+   <td class="num bal">${balCell(i)}</td><td class="bnc"><textarea rows="1" class="grow bnote" id="b-${i.id}-note" data-b="${i.id}" data-f="note" placeholder="Add a note" aria-label="Notes for ${esc(i.n)}">${esc(i.note||"")}</textarea></td>
    <td><button class="x" data-del="items" data-id="${i.id}" aria-label="Delete ${esc(i.n)}">×</button></td></tr>`).join("");
   $("#bsides").innerHTML=[["B","Bride's side"],["G","Groom's side"],["","Both sides"]].map(([k,l])=>{const it=S.items.filter(i=>(i.s||"")===k),tot=it.reduce((s,i)=>s+price(i),0),pd=it.reduce((s,i)=>s+(+i.p||0),0),bl=it.reduce((s,i)=>s+Math.max(0,price(i)-(+i.p||0)),0);
     return`<div class="bsd ${k||"both"}"><span class="sm">${l} <span class="mut">· ${it.length} item${it.length===1?"":"s"}</span></span><b>${rm(tot)}</b><span class="sm mut">${rm(pd)} paid · ${bl?`${rm(bl)} to pay`:"nothing to pay"}</span></div>`}).join("");
   const sum=f=>S.items.reduce((s,i)=>s+(+i[f]||0),0),bal=S.items.reduce((s,i)=>s+Math.max(0,price(i)-(+i.p||0)),0);
   $("#btab tfoot").innerHTML=`<tr><td colspan="3">Total</td><td class="num">${rm(sum("e"))}</td><td class="num">${rm(sum("a"))}</td><td class="num">${rm(sum("p"))}</td><td class="num">${rm(bal)}</td><td></td><td></td></tr>`;
+  growAll($("#btab"));
 }
 function renderTasks(){
   const td=today();$("#tp").innerHTML=PH.map((p,i)=>`<option value="${i}">${p}</option>`).join("");
@@ -256,7 +264,9 @@ const find=(k,id)=>S[k].find(o=>o.id===id);
 document.addEventListener("change",e=>{const el=e.target,d=el.dataset,v=el.value;
   if(["names","date","venue"].includes(el.id))return commit(()=>S.info[el.id]=v);
   if(el.id==="bud")return commit(()=>S.budget=num(v));
-  if(d.b)return commit(()=>{const i=find("items",d.b);i[d.f]=["e","a","p"].includes(d.f)?num(v):v});
+  if(d.b&&d.f==="vd"&&v==="+new"){const i=find("items",d.b),n=(prompt("Vendor name",i.n)||"").trim();if(!n){el.value=i.vd||"";return}
+    return commit(()=>{const vd={id:nid("v"),n,c:i.c,who:"",ph:"",st:"enquiring",note:""};S.vendors.push(vd);i.vd=vd.id})}
+  if(d.b)return commit(()=>{const i=find("items",d.b);i[d.f]=["e","a","p"].includes(d.f)?num(v):d.f==="n"||d.f==="note"?v.replace(/\s*\n\s*/g," ").trim()||(d.f==="n"?i.n:""):v});
   if(d.v)return commit(()=>find("vendors",d.v)[d.f]=v);
   if(d.yt)return commit(()=>{find("gifts",d.yt).items.find(i=>i.id===d.yi).done=el.checked});
   if(d.y)return commit(()=>{find("gifts",d.y).items.find(i=>i.id===d.yi).t=v});
@@ -287,6 +297,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tbl
   if(d.tbl&&pick){pick.has(d.tbl)?pick.delete(d.tbl):pick.add(d.tbl);return renderSeating()}
   if(d.tbl){sel=d.tbl;renderSeating();if(innerWidth<900)$("#tpanel").scrollIntoView({behavior:"smooth",block:"nearest"})}
 });
+document.addEventListener("input",e=>{if(e.target.matches?.("textarea.grow"))grow(e.target)});
+let growT=0;addEventListener("resize",()=>{clearTimeout(growT);growT=setTimeout(()=>growAll(document),150)});document.fonts?.ready.then(()=>growAll(document));
+document.addEventListener("keydown",e=>{if(e.target.matches?.("textarea.grow")&&e.key==="Enter"){e.preventDefault();e.target.blur();return}});
 document.addEventListener("keydown",e=>{const t=e.target.closest?.("[data-tbl]");if(t&&(e.key==="Enter"||e.key===" ")&&e.target===t){e.preventDefault();t.click()}});
 // drag a guest chip onto a table
 document.addEventListener("dragstart",e=>{const c=e.target.closest?.("[data-g]");if(c)e.dataTransfer.setData("text/plain",c.dataset.g)});

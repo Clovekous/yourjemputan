@@ -322,7 +322,7 @@ body.ro select:disabled{appearance:none;-webkit-appearance:none;background-image
 #btab td.bal{white-space:nowrap;font-variant-numeric:tabular-nums;padding-right:12px}
 #btab td.bal .paid{color:var(--ol);font-weight:500}
 #btab td.bal .late{font-size:13px}
-#btab .bnote{min-width:17em;font-size:14px;color:var(--mut)}
+#btab .bnote{min-width:0;font-size:14px;color:var(--mut)}
 #btab .bnote:focus{color:var(--ink)}
 #btab .bnote::placeholder{color:var(--mut);opacity:.6}
 /* budget by side */
@@ -332,3 +332,20 @@ body.ro select:disabled{appearance:none;-webkit-appearance:none;background-image
 .bsd b{font-family:'Cormorant Garamond',serif;font-size:28px;line-height:1.1;font-weight:600}
 #btab select.bside{min-width:6.5em;font-weight:500}
 #btab select.bside.B{color:#6a5a96}#btab select.bside.G{color:var(--ol)}#btab select.bside.both{color:var(--mut)}
+/* budget table: wrap long names/notes instead of cropping; category + vendor stacked */
+#btab td:first-child input{min-width:0}
+#btab textarea.grow{display:block;width:100%;resize:none;overflow:hidden;border:1px solid transparent;background:transparent;font:inherit;color:inherit;line-height:1.35;padding:7px 8px;border-radius:8px;min-height:38px}
+#btab textarea.grow:hover{border-color:var(--line)}
+#btab textarea.grow:focus{border-color:var(--ol);background:var(--bg);outline:none}
+#btab td.bn{min-width:170px}
+#btab td.bnc{min-width:150px;width:17%}
+#btab td.bcv{width:12.5em;min-width:12.5em}
+#btab td.bcv select{display:block;width:100%;min-width:0}
+#btab td.bcv select.bvend{font-size:13.5px;margin-top:-2px}
+#btab td:nth-child(2) select{min-width:0}
+#btab select.bside{min-width:0;width:5.4em}
+#btab select.bvend.none{color:var(--mut)}
+#btab td input.n{width:5.6em}
+#btab td{padding:4px 3px}
+#btab td.bal{padding-right:8px}
+#btab td.bcv select{min-height:30px;height:30px;padding-top:0;padding-bottom:0}
