@@ -8,19 +8,19 @@
    ========================================================================== */
 (function () {
 'use strict';
-const CATS=[["venue","Venue","#7f6135"],["food","Catering","#c9a66b"],["deco","Pelamin & deco","#d98f84"],["attire","Attire & make-up","#a0566a"],["photo","Photo & video","#5f7f7a"],["gifts","Berian & doorgift","#d9b77e"],["ent","Entertainment","#9b8bb4"],["misc","Invites & misc","#a39e93"]];
+const CATS=[["venue","Venue","#5a6447"],["food","Catering","#c2b06a"],["deco","Pelamin & deco","#8f9a76"],["attire","Attire & make-up","#ab9dcb"],["photo","Photo & video","#6f8580"],["gifts","Berian & doorgift","#b8bdac"],["ent","Entertainment","#7d6aa6"],["misc","Invites & misc","#a3a69a"]];
 const PH=["12 months before","9–6 months","6–3 months","3–1 months","Final month","Wedding week"];
-const VST=[["enquiring","Enquiring","#e3dccf"],["quoted","Quoted","#d9b77e"],["booked","Booked","#a9bb8c"],["paid","Paid in full","#7f9467"]];
+const VST=[["enquiring","Enquiring","#e1e3da"],["quoted","Quoted","#dccd8c"],["booked","Booked","#b3be9b"],["paid","Paid in full","#7c8a63"]];
 const STAGE=`<svg viewBox="0 0 600 175" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="300" cy="162" rx="250" ry="10" fill="var(--ink)" opacity=".08"/>
 <path d="M120 128V62Q120 8 300 8Q480 8 480 62V128Z" fill="var(--blushbg)" stroke="var(--ol)" stroke-width="2"/><path d="M150 128V70Q150 30 300 30Q450 30 450 70V128" fill="none" stroke="var(--ol)" stroke-width="1" opacity=".5"/>
 <path d="M120 62Q120 8 300 8Q480 8 480 62Q430 40 380 58Q340 30 300 52Q260 30 220 58Q170 40 120 62Z" fill="var(--sage)"/>
 <path d="M120 62Q150 100 132 128H120Z M480 62Q450 100 468 128H480Z" fill="var(--ol)" opacity=".85"/>
-${[150,190,230,270,300,330,370,410,450].map((x,i)=>`<circle cx="${x}" cy="${i%2?50:44}" r="${i===4?10:7}" fill="${i%2?"var(--blush)":"#f4d8d2"}"/>`).join("")}
+${[150,190,230,270,300,330,370,410,450].map((x,i)=>`<circle cx="${x}" cy="${i%2?50:44}" r="${i===4?10:7}" fill="${i%2?"var(--blush)":"#e4def1"}"/>`).join("")}
 <rect x="80" y="126" width="440" height="22" rx="4" fill="var(--ol)"/><rect x="80" y="126" width="440" height="4" fill="#fff" opacity=".25"/><rect x="170" y="148" width="260" height="12" rx="3" fill="var(--sage)"/>
-<g fill="#f6efe2" stroke="#c9a76a" stroke-width="2"><path d="M238 126V82Q238 66 258 66Q278 66 278 82V126Z"/><path d="M322 126V82Q322 66 342 66Q362 66 362 82V126Z"/></g>
+<g fill="#f7f7f3" stroke="#b8bdac" stroke-width="2"><path d="M238 126V82Q238 66 258 66Q278 66 278 82V126Z"/><path d="M322 126V82Q322 66 342 66Q362 66 362 82V126Z"/></g>
 <rect x="232" y="108" width="52" height="12" rx="4" fill="var(--blush)"/><rect x="316" y="108" width="52" height="12" rx="4" fill="var(--ol)"/></svg>`;
 const FAM0=[["imm","Immediate family"],["father","Father's side"],["mother","Mother's side"],["friends","Friends"],["work","Work"],["neigh","Neighbours"],["other","Other"]];
-const TAGS=[["Vendor","#5f7f7a"],["Family","#e29a90"],["Payment","#d9b77e"],["Idea","#9b8bb4"],["Other","#a39e93"]];
+const TAGS=[["Vendor","#6f8580"],["Family","#ab9dcb"],["Payment","#c2b06a"],["Idea","#8f9a76"],["Other","#a3a69a"]];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rm=n=>(S.cur||"B$")+" "+Math.round(n).toLocaleString("en-MY");
@@ -96,6 +96,9 @@ function renderOverview(){
   <div class="mt"><div class="row"><span>Berian baskets decorated</span><b>${S.gifts.filter(g=>g.st==="ready").length} / ${S.gifts.length}</b></div><div class="bar"><i style="width:${pc(S.gifts.filter(g=>g.st==="ready").length,S.gifts.length)}%;background:var(--blush)"></i></div><div class="sm mut">${S.gifts.filter(g=>g.s==="G").length} from the groom's side · ${S.gifts.filter(g=>g.s==="B").length} from the bride's side</div></div>
   <div class="mt"><span>Next up</span><ul class="next">${nx.map(t=>`<li><span>${esc(t.t)}</span><span class="nw ${t.d&&t.d<td?"late":"mut"}">${esc(fmtD(t.d))}</span></li>`).join("")||"<li class='mut'>All done</li>"}</ul></div>`;
 }
+// what an item will cost: the actual price once known, else the estimate
+const price=i=>(+i.a||0)>0?+i.a:(+i.e||0);
+function balCell(i){const pr=price(i),p=+i.p||0;if(!pr&&!p)return"";if(p>pr)return`<span class="late">Overpaid ${rm(p-pr)}</span>`;if(p===pr)return`<span class="paid">Settled</span>`;return rm(pr-p)}
 function renderBudget(){
   $("#cur").value=S.cur;if(document.activeElement!==$("#bud"))$("#bud").value=S.budget.toLocaleString("en-MY");
   const opts=c=>CATS.map(([k,l])=>`<option value="${k}"${k===c?" selected":""}>${l}</option>`).join("");
@@ -103,11 +106,14 @@ function renderBudget(){
   const max=Math.max(1,...CATS.map(([k])=>S.items.filter(i=>i.c===k).reduce((s,i)=>s+Math.max(i.e,i.a||0),0)));
   $("#cats").innerHTML=CATS.map(([k,l])=>{const it=S.items.filter(i=>i.c===k);const p=it.reduce((s,i)=>s+(+i.p||0),0),a=it.reduce((s,i)=>s+(+i.a||0),0),e=it.reduce((s,i)=>s+(i.a>0?0:+i.e||0),0);
     if(!it.length)return"";return`<div class="cat"><div class="row"><span>${l}</span><span class="num">${rm(a+e)}</span></div><div class="bar"><i style="width:${p/max*100}%;background:var(--ol)"></i><i style="width:${Math.max(a-p,0)/max*100}%;background:var(--sage)"></i><i style="width:${e/max*100}%;background:var(--line)"></i></div></div>`}).join("");
-  $("#btab tbody").innerHTML=S.items.map(i=>`<tr><td><input type="text" id="b-${i.id}-n" data-b="${i.id}" data-f="n" value="${esc(i.n)}" aria-label="Item"></td><td><select id="b-${i.id}-c" data-b="${i.id}" data-f="c" aria-label="Category">${opts(i.c)}</select></td>
+  $("#btab tbody").innerHTML=S.items.map(i=>`<tr><td><input type="text" id="b-${i.id}-n" data-b="${i.id}" data-f="n" value="${esc(i.n)}" aria-label="Item"></td><td><select id="b-${i.id}-c" data-b="${i.id}" data-f="c" aria-label="Category">${opts(i.c)}</select></td><td><select class="bside ${i.s||"both"}" id="b-${i.id}-s" data-b="${i.id}" data-f="s" aria-label="Side">${[["","Both"],["B","Bride"],["G","Groom"]].map(([k,l])=>`<option value="${k}"${(i.s||"")===k?" selected":""}>${l}</option>`).join("")}</select></td>
    ${["e","a","p"].map(f=>`<td><input class="n" inputmode="numeric" id="b-${i.id}-${f}" data-b="${i.id}" data-f="${f}" value="${i[f]?(+i[f]).toLocaleString("en-MY"):""}" aria-label="${f}"></td>`).join("")}
+   <td class="num bal">${balCell(i)}</td><td><input type="text" class="bnote" id="b-${i.id}-note" data-b="${i.id}" data-f="note" value="${esc(i.note||"")}" title="${esc(i.note||"")}" placeholder="Add a note" aria-label="Notes for ${esc(i.n)}"></td>
    <td><button class="x" data-del="items" data-id="${i.id}" aria-label="Delete ${esc(i.n)}">×</button></td></tr>`).join("");
-  const sum=f=>S.items.reduce((s,i)=>s+(+i[f]||0),0);
-  $("#btab tfoot").innerHTML=`<tr><td colspan="2">Total</td><td class="num">${rm(sum("e"))}</td><td class="num">${rm(sum("a"))}</td><td class="num">${rm(sum("p"))}</td><td></td></tr>`;
+  $("#bsides").innerHTML=[["B","Bride's side"],["G","Groom's side"],["","Both sides"]].map(([k,l])=>{const it=S.items.filter(i=>(i.s||"")===k),tot=it.reduce((s,i)=>s+price(i),0),pd=it.reduce((s,i)=>s+(+i.p||0),0),bl=it.reduce((s,i)=>s+Math.max(0,price(i)-(+i.p||0)),0);
+    return`<div class="bsd ${k||"both"}"><span class="sm">${l} <span class="mut">· ${it.length} item${it.length===1?"":"s"}</span></span><b>${rm(tot)}</b><span class="sm mut">${rm(pd)} paid · ${bl?`${rm(bl)} to pay`:"nothing to pay"}</span></div>`}).join("");
+  const sum=f=>S.items.reduce((s,i)=>s+(+i[f]||0),0),bal=S.items.reduce((s,i)=>s+Math.max(0,price(i)-(+i.p||0)),0);
+  $("#btab tfoot").innerHTML=`<tr><td colspan="3">Total</td><td class="num">${rm(sum("e"))}</td><td class="num">${rm(sum("a"))}</td><td class="num">${rm(sum("p"))}</td><td class="num">${rm(bal)}</td><td></td><td></td></tr>`;
 }
 function renderTasks(){
   const td=today();$("#tp").innerHTML=PH.map((p,i)=>`<option value="${i}">${p}</option>`).join("");
@@ -359,7 +365,7 @@ $("#bulkgo").addEventListener("click",()=>{const live=bRows.filter(r=>!r.skip);i
   commit(()=>{const keyFor=v=>{if(!v.startsWith("new:"))return v;const l=v.slice(4).trim().slice(0,40),ex=FAMS().find(f=>f[1].toLowerCase()===l.toLowerCase());if(ex)return ex[0];const k=nid("f");S.famx.push([k,l]);return k};
     S.guests.push(...live.map(r=>({id:nid("g"),n:r.n.slice(0,80),x:r.x,s:r.s,fam:keyFor(r.fam),r:$("#br").value,t:null})))});
   $("#bt").value="";bOv={};bMap={};$("#bmsg").textContent=`Added ${live.length} entries (${pax(live)} pax).`;renderBulk()});
-$("#badd").addEventListener("submit",e=>{e.preventDefault();const n=$("#bn").value.trim();if(!n)return;commit(()=>S.items.push({id:nid("b"),n,c:$("#bc").value,e:num($("#be").value),a:0,p:0}));$("#bn").value=$("#be").value=""});
+$("#badd").addEventListener("submit",e=>{e.preventDefault();const n=$("#bn").value.trim();if(!n)return;commit(()=>S.items.push({id:nid("b"),n,c:$("#bc").value,s:$("#bsd").value,e:num($("#be").value),a:0,p:0}));$("#bn").value=$("#be").value=""});
 $("#tadd").addEventListener("submit",e=>{e.preventDefault();const t=$("#tt").value.trim();if(!t)return;commit(()=>S.tasks.push({id:nid("k"),ph:+$("#tp").value,t,d:$("#td").value,done:false}));$("#tt").value=""});
 $("#gadd").addEventListener("submit",e=>{e.preventDefault();const n=$("#gn").value.trim();if(!n)return;commit(()=>S.guests.push({id:nid("g"),n,x:Math.max(1,Math.round(num($("#gx").value))||1),s:$("#gs").value,fam:$("#gf").value,r:$("#gr").value,t:null}));$("#gx").value=1;$("#gn").value=""});
 $("#vadd").addEventListener("submit",e=>{e.preventDefault();const n=$("#vn").value.trim();if(!n)return;commit(()=>S.vendors.push({id:nid("v"),n,c:$("#vc").value,who:"",ph:$("#vp").value.trim(),st:"enquiring",note:""}));$("#vn").value=$("#vp").value=""});
